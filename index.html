@@ -1,0 +1,1910 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>英文第一個月練習站</title>
+<meta name="claude:search" content="A self-contained English practice site for a beginner's first month of TOEIC preparation. It has a month calendar that shows a smiley face on each finished day, flashcards, vocabulary quizzes, grammar questions, dictation with spoken sentences and a notebook of missed questions. Study planner and quiz app with progress saved in the browser. It also has an extended vocabulary library with collocations and a prefix, suffix and word-root station page with yellow highlighted roots on dark cards.">
+<style>
+/* Layout idea: header with progress, a three-tab nav (schedule, practice, notebook); schedule is a grid of day checklists, practice is a hub of activities with one stage below. */
+:root{
+  --bg:#f3f6f7; --surface:#ffffff; --ink:#15262c; --muted:#5a6d74; --line:#d9e2e5;
+  --accent:#0d6b78; --accent-soft:#dff0f2; --on-accent:#ffffff; --today:#b45309; --today-soft:#fdf0dc; --done:#2f7d4f; --done-soft:#e0f2e7; --bad:#b3261e; --bad-soft:#fbe4e2;
+  --font-body:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;
+  --font-mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f1a1e; --surface:#172429; --ink:#e4eef0; --muted:#93a8af; --line:#2a3b41;
+    --accent:#5cc3d0; --accent-soft:#1b3a40; --on-accent:#06262b; --today:#f0a95a; --today-soft:#3a2a15; --done:#6cc58f; --done-soft:#1b3326; --bad:#f2827b; --bad-soft:#3d1f1d;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f1a1e; --surface:#172429; --ink:#e4eef0; --muted:#93a8af; --line:#2a3b41;
+  --accent:#5cc3d0; --accent-soft:#1b3a40; --on-accent:#06262b; --today:#f0a95a; --today-soft:#3a2a15; --done:#6cc58f; --done-soft:#1b3326; --bad:#f2827b; --bad-soft:#3d1f1d;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font-body);line-height:1.65;font-size:16px}
+h1,h2,h3{text-wrap:balance;margin:0}
+button{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{max-width:1100px;margin:0 auto;padding:24px 16px 56px}
+header.top{display:flex;flex-direction:column;gap:14px;margin-bottom:18px}
+.kicker{font-family:var(--font-mono);font-size:13px;color:var(--muted);letter-spacing:.02em}
+h1{font-size:clamp(26px,5vw,36px);line-height:1.25}
+.lede{max-width:65ch;color:var(--muted);margin:0}
+.progress{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.progress-row{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:14px}
+.progress-row strong{font-family:var(--font-mono);font-size:18px}
+.bar{height:8px;background:var(--line);border-radius:99px;overflow:hidden}
+.bar>i{display:block;height:100%;width:0;background:var(--done);transition:width .25s}
+nav.main{display:flex;gap:8px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:18px}
+.nav{font-size:16px;border:1px solid var(--line);background:var(--surface);padding:9px 18px;border-radius:8px;cursor:pointer}
+.nav:hover{border-color:var(--accent)}
+.nav[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:700}
+.nav .n{font-family:var(--font-mono);font-size:12px;margin-left:6px;opacity:.85}
+button:focus-visible,select:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+</style>
+<div class="wrap">
+<header class="top">
+  <div class="kicker">第 1 個月 · 12/14 至 1/10 · 共 28 天</div>
+  <h1>英文第一個月練習站</h1>
+  <p class="lede">這裡有月曆，也有所有練習：單字卡、單字測驗、文法題和聽寫跟讀。當天的練習全部做完，月曆上那一天會出現笑臉，答錯的題目會收進錯題本。</p>
+  <div class="progress" aria-live="polite">
+    <div class="progress-row"><span>完成天數</span><span><strong id="pct">0%</strong> <span id="cnt" style="color:var(--muted)"></span></span></div>
+    <div class="bar"><i id="barfill"></i></div>
+  </div>
+</header>
+<nav class="main" id="nav" role="tablist">
+  <button class="nav" type="button" role="tab" data-v="sched">月曆</button>
+  <button class="nav" type="button" role="tab" data-v="prac">練習</button>
+  <button class="nav" type="button" role="tab" data-v="lib">擴充字庫</button>
+  <button class="nav" type="button" role="tab" data-v="roots">字根字首站</button>
+  <button class="nav" type="button" role="tab" data-v="wrong">錯題本<span class="n" id="wcount">0</span></button>
+</nav>
+
+<!-- SCHEDULE VIEW -->
+<style>
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:0 0 22px;padding:0;list-style:none}
+.rules li{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:14px}
+.rules b{display:block;font-size:15px;margin-bottom:2px}
+.rules .m{font-family:var(--font-mono);color:var(--accent);font-size:13px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}
+.tab{font-size:15px;border:1px solid var(--line);background:var(--surface);padding:8px 15px;border-radius:99px;cursor:pointer}
+.tab:hover{border-color:var(--accent)}
+.tab[aria-selected="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.tab small{font-family:var(--font-mono);opacity:.8;margin-left:6px}
+.weeknote{margin:0 0 16px;color:var(--muted);max-width:70ch;font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.card.today{border-color:var(--today);box-shadow:0 0 0 2px var(--today-soft)}
+.card.complete{border-left:5px solid var(--done)}
+.card-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.daynum{font-family:var(--font-mono);font-size:13px;color:var(--muted)}
+.card h3{font-size:18px;line-height:1.35}
+.badge{font-size:12px;padding:2px 9px;border-radius:99px;background:var(--today-soft);color:var(--today);white-space:nowrap}
+.badge.rest{background:var(--accent-soft);color:var(--accent)}
+.blocks{display:flex;flex-direction:column;gap:10px}
+.chk{display:grid;grid-template-columns:22px 1fr;gap:10px;align-items:start;padding-top:10px;border-top:1px solid var(--line)}
+.chk:first-child{border-top:0;padding-top:0}
+.chk input{width:20px;height:20px;margin:2px 0 0;accent-color:var(--accent);cursor:pointer}
+.chk .lab{font-size:14px;color:var(--muted);display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.chk .lab b{color:var(--ink);font-size:15px}
+.chk .lab .min{font-family:var(--font-mono);font-size:12px}
+.chk .body{font-size:15px;margin-top:3px;min-width:0;overflow-wrap:anywhere}
+.chk.on .body{opacity:.55}
+.words{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.w{background:var(--accent-soft);border-radius:6px;padding:2px 8px;font-size:14px;line-height:1.5}
+.w b{font-family:var(--font-mono);font-weight:500;font-size:13.5px}
+.w span{color:var(--muted);margin-left:5px;font-size:13px}
+.btn{border:1px solid var(--accent);background:var(--accent);color:var(--on-accent);padding:9px 16px;border-radius:8px;cursor:pointer;font-size:15px}
+.btn:hover{filter:brightness(1.08)}
+.btn.ghost{background:transparent;color:var(--accent)}
+.btn.small{padding:6px 12px;font-size:14px}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+</style>
+<section id="v-sched">
+  <style>
+  .calnote{margin:0 0 14px;color:var(--muted);max-width:70ch;font-size:15px}
+  .calbar{display:flex;align-items:center;justify-content:center;gap:16px;margin:0 0 12px}
+  .calbar b{font-size:20px;min-width:8em;text-align:center}
+  .calbar .btn{min-width:44px}
+  .calhead,.calgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+  .calhead{margin:0 0 8px;font-family:var(--font-mono);font-size:13px;color:var(--muted);text-align:center}
+  .day{min-height:84px;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:8px 9px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:4px;min-width:0}
+  button.day:hover{border-color:var(--accent)}
+  .day.blank{visibility:hidden}
+  .day.off{background:transparent;border-style:dashed;cursor:default;opacity:.55}
+  .day.done{background:var(--done-soft);border-color:var(--done)}
+  .day.today{border-color:var(--today);box-shadow:0 0 0 2px var(--today-soft)}
+  .day .dm{font-family:var(--font-mono);font-size:14px;color:var(--muted)}
+  .day.today .dm{color:var(--today);font-weight:700}
+  .backup{margin-top:22px;border:1px solid var(--line);border-radius:10px;padding:12px 16px;background:var(--surface)}
+  .backup summary{cursor:pointer;font-weight:700}
+  .day .mk{margin-top:auto;display:flex;justify-content:center;align-items:center;min-height:30px;font-family:var(--font-mono);font-weight:700;font-size:14px;color:var(--muted)}
+  .day .smile{width:30px;height:30px}
+  @media (max-width:560px){.tdl{display:none}.day{min-height:58px;padding:5px 2px;align-items:center}.day .dm{font-size:12px}.day .mk{font-size:11px;min-height:24px}.day .smile{width:24px;height:24px}.calgrid,.calhead{gap:4px}}
+  </style>
+  <p class="calnote">完成當天所有練習（單字、文法、聽寫跟讀、聽力選擇測驗），那一天就會出現笑臉。點日期可進入那天的練習。週六是複習日，週日是輕鬆日，做任一個練習就算完成。另外每天可到「擴充字庫」多學約 10 個字，每週三、五學一個字根站，這些不影響笑臉。</p>
+  <div class="calbar"><button type="button" class="btn ghost" id="calprev" aria-label="上個月">‹</button><b id="caltitle"></b><button type="button" class="btn ghost" id="calnext" aria-label="下個月">›</button></div>
+  <div class="calhead" aria-hidden="true"><span>週一</span><span>週二</span><span>週三</span><span>週四</span><span>週五</span><span>週六</span><span>週日</span></div>
+  <div class="calgrid" id="cal"></div>
+  <details class="backup" id="backup">
+    <summary>備份與還原進度（進度碼）</summary>
+    <p class="calnote">進度存在這個瀏覽器裡。換電腦、換瀏覽器或清除瀏覽資料前，先按「產生進度碼」複製起來存好；之後貼回這裡按「還原進度」就能接著練習。</p>
+    <div class="row"><button type="button" class="btn" id="bkmake">產生進度碼</button><button type="button" class="btn ghost" id="bkcopy">複製</button><button type="button" class="btn ghost" id="bkload">還原進度</button></div>
+    <textarea id="bkbox" aria-label="進度碼" placeholder="按「產生進度碼」後會出現在這裡；要還原時把進度碼貼在這裡。" style="margin-top:10px;min-height:90px;font-family:var(--font-mono);font-size:13px"></textarea>
+    <p class="calnote" id="bkmsg" role="status"></p>
+  </details>
+</section>
+
+<!-- PRACTICE VIEW -->
+<style>
+.pbar{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.pbar select{font:inherit;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);max-width:100%}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:var(--surface);padding:6px 13px;border-radius:99px;cursor:pointer;font-size:14px}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.note{background:var(--today-soft);color:var(--ink);border-radius:8px;padding:10px 14px;font-size:14px;margin:0 0 14px}
+.hub{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin-bottom:18px}
+.tile{text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;cursor:pointer;display:flex;flex-direction:column;gap:2px}
+.tile:hover{border-color:var(--accent)}
+.tile[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.tile b{font-size:16px}
+.tile span{font-size:13px;color:var(--muted)}
+.tile .best{font-family:var(--font-mono);color:var(--done)}
+.stage{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px;min-height:200px}
+.stage .hint{color:var(--muted)}
+.qhead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:8px}
+.mono{font-family:var(--font-mono);font-size:13px;color:var(--muted)}
+.qbar{height:6px;background:var(--line);border-radius:99px;overflow:hidden;margin-bottom:16px}
+.qbar>i{display:block;height:100%;background:var(--accent)}
+.qprompt{font-size:20px;line-height:1.5;margin:0 0 14px;max-width:60ch}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;max-width:640px}
+.opt{text-align:left;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px 14px;cursor:pointer;font-size:17px}
+.opt:hover:not([disabled]){border-color:var(--accent)}
+.opt.ok{background:var(--done-soft);border-color:var(--done)}
+.opt.bad{background:var(--bad-soft);border-color:var(--bad)}
+.fb{margin-top:14px;min-height:26px;font-size:15px}
+.fb .good{color:var(--done);font-weight:700}
+.fb .miss{color:var(--bad);font-weight:700}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;align-items:center}
+.big{font-size:clamp(32px,8vw,52px);font-family:var(--font-mono);margin:18px 0;overflow-wrap:anywhere}
+.score{font-family:var(--font-mono);font-size:44px;margin:4px 0}
+.missed{margin:12px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}
+.missed li{border-top:1px solid var(--line);padding-top:8px;font-size:15px}
+textarea{width:100%;min-height:110px;font:inherit;font-size:17px;padding:12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);resize:vertical}
+.diff{font-size:20px;line-height:1.8;margin:10px 0}
+.diff .h{color:var(--done)}
+.diff .m{color:var(--bad);text-decoration:underline;text-decoration-style:wavy}
+.checks{list-style:none;padding:0;margin:12px 0;display:flex;flex-direction:column;gap:6px}
+.checks li{padding-left:24px;position:relative;font-size:15px}
+.checks li::before{content:"";position:absolute;left:2px;top:7px;width:12px;height:12px;border-radius:50%;background:var(--bad)}
+.checks li.ok::before{background:var(--done)}
+.ref{background:var(--bg);border-radius:8px;padding:10px 14px;font-size:15px;margin:10px 0}
+.ref div{margin:2px 0}
+.wlist{display:flex;flex-direction:column;gap:8px;margin:0;padding:0;list-style:none}
+.wlist li{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.wlist .q{font-size:17px}
+.wlist .a{color:var(--muted);font-size:14px;margin-top:2px}
+</style>
+<section id="v-prac" hidden>
+  <div class="pbar">
+    <label for="pday" class="mono">選擇日期</label>
+    <select id="pday"></select>
+    <div class="chips" id="pranges" role="group" aria-label="練習範圍"></div>
+  </div>
+  <div class="note" id="ttsnote" hidden>這個瀏覽器沒有英文發音功能，聽寫會改成看句子抄寫，單字和文法練習不受影響。</div>
+  <div class="hub" id="hub"></div>
+  <div class="stage" id="stage"><p class="hint">選一個練習開始。</p></div>
+</section>
+
+<!-- EXTENDED VOCAB (filled by ext.js) -->
+<section id="v-lib" hidden></section>
+<section id="v-roots" hidden></section>
+
+<!-- WRONG NOTEBOOK -->
+<section id="v-wrong" hidden>
+  <div class="row" style="margin-top:0;margin-bottom:14px">
+    <button class="btn" type="button" id="redo">重做錯題</button>
+    <span class="mono" id="wsum"></span>
+  </div>
+  <div id="wstage"></div>
+</section>
+</div>
+
+<script>
+var START = new Date(2026, 11, 14);
+var DOW = ["週日","週一","週二","週三","週四","週五","週六"];
+var WEEKS = [
+  {n:"第 1 週", note:"認識字母、基本發音和 be 動詞。目標是能用簡單英文介紹自己，並看懂最常見的短句。"},
+  {n:"第 2 週", note:"學一般動詞和各種問句。目標是能描述每天的作息，並問簡單的問題。"},
+  {n:"第 3 週", note:"加入助動詞、進行式和過去式的 be，並開始學你工作會用到的量測字。"},
+  {n:"第 4 週", note:"學過去式、未來式、連接詞和 email 用語，週日做月底檢測。"}
+];
+
+/* t theme, v words, g grammar note, p pronunciation focus, w writing task */
+var WD = {
+ 1:{t:"自我介紹與字母",v:[["hello","你好"],["goodbye","再見"],["please","請"],["thank you","謝謝"],["sorry","抱歉"],["name","名字"],["engineer","工程師"],["company","公司"],["work","工作"],["from","來自"],["Taiwan","台灣"],["nice","好的"]],
+    g:"先到練習頁做「入門診斷」20 題（聽力 10 題、閱讀 10 題），約 20 分鐘，不查字典，做完會自動打勾。之後花 10 分鐘認識字母 A 到 Z 的名稱和大小寫，再做網站上的文法題。",
+    p:"字母名稱，以及五個短母音 a e i o u（cat, bed, sit, hot, cup）。",
+    w:"寫下並大聲唸：I am ___. I am an engineer. I work at ___. 再大聲說一段 30 秒的自我介紹。"},
+ 2:{t:"數字與人稱",v:[["zero","零"],["one","一"],["two","二"],["three","三"],["four","四"],["five","五"],["six","六"],["seven","七"],["eight","八"],["nine","九"],["ten","十"],["number","號碼"]],
+    g:"be 動詞 am / is / are 的肯定句，以及人稱代名詞 I / you / he / she / it / we / they。",
+    p:"短母音 a / e / i 三個音要分清楚（bad, bed, bid）。",
+    w:"寫 5 句描述同事：He is… She is… They are…，每句唸 3 遍。"},
+ 3:{t:"星期與時間",v:[["Monday","星期一"],["Tuesday","星期二"],["Wednesday","星期三"],["Thursday","星期四"],["Friday","星期五"],["Saturday","星期六"],["Sunday","星期日"],["today","今天"],["tomorrow","明天"],["yesterday","昨天"],["week","週"],["month","月"]],
+    g:"be 動詞的否定句和疑問句（is not, Are you…?），以及縮寫 I'm / isn't / aren't。",
+    p:"子音對比：b / p、d / t、g / k（bat 與 pat，down 與 town，goal 與 coal）。",
+    w:"回答並唸出 5 個問題：Are you tired? Is it Monday? Are you at work? Is your boss here? Are you a student?"},
+ 4:{t:"辦公室物品",v:[["desk","桌子"],["chair","椅子"],["computer","電腦"],["phone","電話"],["paper","紙"],["pen","筆"],["book","書"],["door","門"],["room","房間"],["office","辦公室"],["meeting","會議"],["file","檔案"]],
+    g:"冠詞 a / an / the，指示詞 this / that / these / those，以及名詞單複數（-s, -es）。",
+    p:"f 與 v，以及 th（think, this）的咬舌音，對著鏡子練。",
+    w:"寫 5 句描述你的桌面：This is my… That is a… These are… Those are…"},
+ 5:{t:"人物與職稱",v:[["family","家人"],["mother","母親"],["father","父親"],["brother","兄弟"],["sister","姊妹"],["friend","朋友"],["boss","老闆"],["manager","經理"],["customer","客戶"],["team","團隊"],["colleague","同事"],["person","人"]],
+    g:"There is / There are，以及所有格 my / your / his / her / our / their 和 's（Tom's desk）。",
+    p:"s / z、sh / ch / j 的對比（see 與 she，chair 與 share）。",
+    w:"寫 5 句介紹家人或同事：My father is… There are ___ people in my team."},
+ 8:{t:"日常動詞 1",v:[["go","去"],["come","來"],["eat","吃"],["drink","喝"],["sleep","睡覺"],["wake up","起床"],["start","開始"],["finish","結束"],["read","讀"],["write","寫"],["take","拿、搭乘"],["live","住"]],
+    g:"一般動詞的現在簡單式，注意第三人稱單數要加 -s 或 -es（he works, she goes）。",
+    p:"長母音和 Magic e：a_e（make, take）、i_e（like, time）。",
+    w:"寫 5 句你的日常：I wake up at 7. I go to work by bus. 其中 I、he、she 各至少一句。"},
+ 9:{t:"日常動詞 2",v:[["open","打開"],["close","關上"],["use","使用"],["check","檢查"],["make","做"],["give","給"],["send","寄送"],["get","得到"],["want","想要"],["need","需要"],["like","喜歡"],["help","幫助"]],
+    g:"現在簡單式的否定句：do not / does not（don't / doesn't）。",
+    p:"Magic e 續：o_e（home, note）、u_e（use, tube）。",
+    w:"寫 5 句真實的否定句：I do not drink coffee. He does not work on Sunday."},
+ 10:{t:"頻率與時段",v:[["morning","早上"],["afternoon","下午"],["evening","傍晚"],["night","夜晚"],["always","總是"],["usually","通常"],["often","經常"],["sometimes","有時"],["never","從不"],["every day","每天"],["early","早的"],["late","晚的"]],
+    g:"Do / Does 開頭的問句和簡答（Yes, I do. / No, he doesn't.），以及頻率副詞要放在動詞前、be 動詞後。",
+    p:"長母音 ee、ea（meet, read, team）。",
+    w:"用 Do you…? 問自己 5 題，並寫出完整答案，再唸出來。"},
+ 11:{t:"疑問詞",v:[["who","誰"],["what","什麼"],["when","何時"],["where","哪裡"],["why","為什麼"],["how","如何"],["which","哪一個"],["how many","多少（可數）"],["how much","多少（不可數）"],["answer","回答"],["question","問題"],["ask","詢問"]],
+    g:"what / where / when / who / why / how 開頭的問句，以及它們和 do / does / is / are 的搭配。",
+    p:"ai、ay、oa、ow（rain, day, boat, show）。",
+    w:"寫 6 句 wh- 問句，每個疑問詞各一句，並自問自答。"},
+ 12:{t:"生活與交通",v:[["breakfast","早餐"],["lunch","午餐"],["dinner","晚餐"],["coffee","咖啡"],["water","水"],["home","家"],["car","汽車"],["bus","公車"],["train","火車"],["money","錢"],["time","時間"],["price","價格"]],
+    g:"have / has 的用法，以及地點和時間介系詞 in / on / at 的基本用法。",
+    p:"動詞 -s / -es 字尾的三種發音：/s/、/z/、/ɪz/（works, goes, watches）。",
+    w:"寫一份 6 句的平日作息，句句帶時間（at 7:30），並大聲唸一分鐘。"},
+ 15:{t:"形容詞",v:[["big","大的"],["small","小的"],["long","長的"],["short","短的"],["high","高的"],["low","低的"],["heavy","重的"],["light","輕的"],["hot","熱的"],["cold","冷的"],["new","新的"],["old","舊的"]],
+    g:"can / can't 的肯定、否定和疑問，用來表示能力和許可。",
+    p:"r 控制的母音：ar、or、er、ir、ur（car, work, first）。",
+    w:"寫 5 句：I can use… I can't… Can you…?，內容用你的機台和工具。"},
+ 16:{t:"量測基礎字",v:[["measure","測量"],["length","長度"],["width","寬度"],["height","高度"],["weight","重量"],["size","尺寸"],["temperature","溫度"],["speed","速度"],["tool","工具"],["machine","機器"],["sensor","感測器"],["scale","刻度、秤"]],
+    g:"must / should / have to，表示必須、應該和需要。",
+    p:"r 與 l 的對比（light 與 right，length）。",
+    w:"寫 5 句和量測有關的句子：I measure the length. The temperature is 25 degrees. 用你工作中的真實數據。"},
+ 17:{t:"量測結果字",v:[["result","結果"],["value","數值"],["error","誤差、錯誤"],["accurate","準確的"],["correct","正確的"],["wrong","錯誤的"],["pass","通過"],["fail","失敗"],["good","好的"],["bad","不好的"],["normal","正常的"],["problem","問題"]],
+    g:"現在進行式：am / is / are + V-ing，以及動詞加 -ing 的拼法規則（make 變 making，run 變 running）。",
+    p:"-ing 字尾和連音（I am measuring 連在一起唸）。",
+    w:"寫 5 句描述此刻正在做的事：I am measuring a part. The machine is running."},
+ 18:{t:"工作動作字",v:[["test","測試"],["repair","修理"],["change","更換"],["clean","清潔"],["adjust","調整"],["record","記錄"],["report","報告"],["print","列印"],["save","儲存"],["install","安裝"],["turn on","打開電源"],["turn off","關閉電源"]],
+    g:"比較現在簡單式和現在進行式：每天的習慣用簡單式，此刻正在做的用進行式。",
+    p:"-ed 字尾的三種發音：/t/、/d/、/ɪd/（checked, cleaned, adjusted）。",
+    w:"寫 4 組對比句：I check the machine every day. / I am checking it now."},
+ 19:{t:"時間順序字",v:[["ago","以前"],["last","上一個"],["next","下一個"],["before","之前"],["after","之後"],["then","然後"],["now","現在"],["soon","很快"],["later","稍後"],["during","在…期間"],["until","直到"],["already","已經"]],
+    g:"was / were 的肯定、否定和疑問，搭配 yesterday / last week / two days ago。",
+    p:"兩音節字的重音（OFfice, MEETing, reSULT, aGREE）。",
+    w:"寫 5 句：I was at the office yesterday. They were late last week."},
+ 22:{t:"Email 用語",v:[["email","電子郵件"],["message","訊息"],["attach","附上"],["attachment","附件"],["reply","回覆"],["forward","轉寄"],["schedule","行程"],["deadline","截止日"],["confirm","確認"],["request","要求"],["invitation","邀請"],["order","訂單"]],
+    g:"一般過去式的規則動詞：加 -ed（worked, checked, measured），以及 study 變 studied 之類的拼法。",
+    p:"-tion、-sion 字尾（information, confirmation）。",
+    w:"寫一封 3 句的 email：Hello Mr. ___, Please find the attached report. Thank you. 換成你的真實情境。"},
+ 23:{t:"不規則動詞 1",v:[["go – went","去"],["come – came","來"],["see – saw","看見"],["take – took","拿"],["make – made","做"],["give – gave","給"],["get – got","得到"],["have – had","有"],["do – did","做"],["say – said","說"],["write – wrote","寫"],["buy – bought","買"]],
+    g:"不規則動詞的過去式，加上過去的時間詞（yesterday, last night, two days ago）。",
+    p:"弱讀 schwa：the、a、to、of 在句子裡唸得很輕。",
+    w:"寫 6 句昨天發生的事，至少用 4 個不規則動詞。"},
+ 24:{t:"不規則動詞 2",v:[["send – sent","寄"],["meet – met","見面"],["find – found","找到"],["bring – brought","帶來"],["begin – began","開始"],["leave – left","離開"],["keep – kept","保持"],["tell – told","告訴"],["run – ran","跑、運轉"],["know – knew","知道"],["think – thought","想"],["put – put","放"]],
+    g:"過去式的否定句和疑問句：did not + 原形動詞，Did you…? 的簡答。",
+    p:"疑問句的語調：Yes/No 問句句尾上揚，Wh- 問句句尾下降。",
+    w:"寫 3 句否定句和 3 個 Did you…? 問句，並自問自答。"},
+ 25:{t:"會議與出差",v:[["agenda","議程"],["discuss","討論"],["present","簡報、呈現"],["plan","計畫"],["project","專案"],["decide","決定"],["idea","想法"],["offer","提供"],["agree","同意"],["visit","拜訪"],["trip","出差、旅行"],["hotel","旅館"]],
+    g:"未來式：will + 原形動詞，以及 be going to，兩者的差別是 will 多半用在臨時決定，be going to 用在已有的計畫。",
+    p:"going to 的連音（唸成 gonna 的感覺）和縮寫 I'll、we'll。",
+    w:"寫 5 句未來計畫：I will… I am going to…"},
+ 26:{t:"位置與連接詞",v:[["between","在…之間"],["near","靠近"],["next to","在…旁邊"],["behind","在…後面"],["in front of","在…前面"],["under","在…下面"],["above","在…上面"],["inside","裡面"],["outside","外面"],["because","因為"],["but","但是"],["so","所以"]],
+    g:"介系詞 in / on / at / to / from / with / for 的整理，以及連接詞 and / but / or / because / so。",
+    p:"長句的斷句和節奏：在連接詞前稍微停頓。",
+    w:"用 because、but、so 各寫 2 句，再寫一封 5 句的 email 給同事。"}
+};
+
+/* q: [prompt, "opt|opt|opt", answerIndex, explanation]   s: [english sentence, Chinese] */
+var QS = {
+ 1:{q:[["I ___ an engineer.","am|is|are",0,"I 後面用 am。"],["「thank you」的意思是？","謝謝|再見|請|抱歉",0,"thank you 是謝謝。"],["___ name is Wei.","My|I|Me",0,"名字前面用所有格 my（我的）。"],["I am ___ Taiwan.","from|go|at",0,"I am from… 表示我來自…。"],["___ to meet you.","Nice|Name|Work",0,"Nice to meet you 是初次見面的問候語。"],
+    ["【考點：be 動詞】You ___ my friend.（你是我的朋友）","are|am|is|be",0,"正確答案：are。you 搭配 are。其他選項：am 只配 I，is 配單數，be 是原形不能直接接在主詞後。口訣：I am, you are, he is。"],
+    ["【考點：所有格】___ name is Tom.（他的名字是 Tom）","His|He|Him|Is",0,"正確答案：His。名字前面要用所有格，he 的所有格是 his。其他選項：He 是「他」，Him 是「把他」，Is 是動詞，都不能放在名詞前修飾。口訣：名詞前面放 my, your, his, her。"],
+    ["【考點：a / an】He is ___ student.（他是學生）","a|an|is|are",0,"正確答案：a。student 開頭是子音音 /s/，單數名詞前用 a。其他選項：an 用在母音音前；is、are 是動詞，不能放在這裡。口訣：子音音用 a，母音音用 an。"],
+    ["【考點：a / an】This is ___ orange pen.（這是一枝橘色的筆）","an|a|are|is",0,"正確答案：an。orange 開頭是母音音，用 an。其他選項：a 用在子音音前；are、is 是動詞，句子已經有 is 了。口訣：聽發音，不是看字母：母音音前用 an。"],
+    ["【考點：be 動詞】I ___ from Taiwan.（我來自台灣）","am|is|are|be",0,"正確答案：am。I 搭配 am。其他選項：is 配單數第三人稱，are 配 you、we、they，be 不能直接接在 I 後。口訣：I 只配 am。"],
+    ["【考點：be 動詞否定】I am ___ a manager.（我不是經理）","not|isn't|aren't|don't",0,"正確答案：not。be 動詞的否定是在後面加 not，I am not。其他選項：isn't、aren't 都不能搭配 I，don't 是一般動詞用的。口訣：be 動詞後面加 not。"],
+    ["【考點：問句】___ you an engineer?（你是工程師嗎）","Are|Is|Am|Do",0,"正確答案：Are。問句把 be 動詞放到句首，you 搭配 Are。其他選項：Is 配單數，Am 只配 I，Do 後面要接動詞，不接名詞。口訣：問句：be 動詞搬到最前面。"],
+    ["【考點：人稱代名詞】My sister is Amy. ___ is a manager.（她是經理）","She|He|They|We",0,"正確答案：She。My sister 是一個女生，用 she 代替。其他選項：He 是男生，They 是複數，We 包含說話的人。口訣：一個女生用 she，一個男生用 he。"],
+    ["【考點：縮寫】I'm = I ___.（I'm 是哪兩個字縮寫）","am|is|are|was",0,"正確答案：am。I'm 是 I am 的縮寫。其他選項：is、are 不能搭配 I，was 是過去式。口訣：I'm = I am。"],
+    ["【考點：be 動詞】We ___ happy today.（我們今天很開心）","are|is|am|be",0,"正確答案：are。we 搭配 are。其他選項：is 配單數，am 只配 I，be 不能直接接在 we 後。口訣：we, you, they 都用 are。"]],
+    s:[["Hello, my name is Wei.","你好，我的名字是 Wei。"],["I am an engineer.","我是工程師。"],["Nice to meet you.","很高興認識你。"]]},
+ 2:{q:[["She ___ my manager.","am|is|are",1,"she 搭配 is。"],["They ___ engineers.","is|am|are",2,"they 搭配 are。"],["___ is a computer.","He|It|They",1,"指東西用 it。"],["We ___ at the office.","am|is|are",2,"we 搭配 are。"],["Tom and Amy are friends. ___ are friends.","They|We|He",0,"Tom and Amy 兩個人，用 they 代替。"],
+    ["【考點：be 動詞】Tom and I ___ friends.（Tom 和我是朋友）","are|is|am|be",0,"正確答案：are。Tom and I 是兩個人，複數，用 are。其他選項：is 配單數，am 只配單獨的 I，be 是原形。口訣：兩個人以上用 are。"],
+    ["【考點：受格】Please call ___.（請打給我）","me|I|my|mine",0,"正確答案：me。動詞 call 後面接受格，I 的受格是 me。其他選項：I 是主格，my 是所有格要接名詞，mine 是「我的東西」。口訣：動詞後面用 me, him, her, them。"],
+    ["【考點：所有格】They are engineers. ___ office is in Taipei.（他們的辦公室在台北）","Their|They|Them|There",0,"正確答案：Their。office 前面要放所有格，they 的所有格是 their。其他選項：They 是主格，Them 是受格，There 是「那裡」。口訣：名詞前面放所有格：their, our, my。"],
+    ["【考點：單複數】I have three ___.（我有三本筆記本）","notebooks|notebook|a notebook|notebook's",0,"正確答案：notebooks。three 是複數，名詞要加 s。其他選項：notebook 是單數，a notebook 不能放在 three 後，notebook's 是所有格。口訣：數字大於一，名詞加 s。"],
+    ["【考點：數字】We have ___ computers.（我們有十二台電腦）","twelve|twelfth|twenty|two",0,"正確答案：twelve。12 的英文是 twelve。其他選項：twelfth 是第十二，twenty 是 20，two 是 2。口訣：數字 twelve 是 12，序數 twelfth 是第 12。"],
+    ["【考點：be 動詞】The files ___ on the desk.（檔案在桌上）","are|is|am|be",0,"正確答案：are。files 是複數，用 are。其他選項：is 配單數，am 配 I，be 是原形。口訣：複數名詞配 are。"],
+    ["【考點：受格】I like Amy. I often help ___.（我常幫助她）","her|she|hers|him",0,"正確答案：her。help 後面接受格，Amy 是女生，所以用 her。其他選項：she 是主格，hers 是「她的東西」，him 是男生。口訣：動詞後面用受格。"],
+    ["【考點：this / these】___ are my keys.（這些是我的鑰匙）","These|This|That|It",0,"正確答案：These。keys 是複數，近的複數用 these。其他選項：This、That 是單數，It 是單數代名詞，都不能配 are。口訣：複數近用 these，單數近用 this。"],
+    ["【考點：There are】How many people are there? There ___ eight.（有八個人）","are|is|be|am",0,"正確答案：are。eight 是複數，There are。其他選項：is 配單數，be 是原形，am 只配 I。口訣：there are + 複數名詞。"],
+    ["【考點：不規則複數】She has two ___.（她有兩個小孩）","children|childs|child|childrens",0,"正確答案：children。child 的複數是不規則的 children。其他選項：childs 和 childrens 都是錯的拼法，child 是單數。口訣：child 變 children，man 變 men。"]],
+    s:[["She is my manager.","她是我的經理。"],["We are at the office.","我們在辦公室。"],["They are engineers.","他們是工程師。"]]},
+ 3:{q:[["I ___ tired.","am not|is not|are not",0,"I 的否定是 am not。"],["___ you at work?","Is|Are|Am",1,"you 的疑問句用 Are。"],["He ___ a student.","isn't|aren't|am not",0,"he 的否定是 isn't。"],["___ it Monday today?","Are|Is|Am",1,"it 的疑問句用 Is。"],["Is she your boss? No, she ___.","isn't|aren't|am not",0,"回答用 she isn't。"],
+    ["【考點：介系詞】The meeting is ___ Wednesday.（會議在星期三）","on|at|in|to",0,"正確答案：on。星期幾前面用 on。其他選項：at 用在幾點，in 用在月份或年份，to 是「到」。口訣：on 加星期，at 加幾點，in 加月份。"],
+    ["【考點：介系詞】We start work ___ 8:30.（八點半開始上班）","at|on|in|by",0,"正確答案：at。幾點鐘用 at。其他選項：on 用在星期或日期，in 用在月份或年份，by 是「在…之前」。口訣：at 加幾點。"],
+    ["【考點：介系詞】I have a class ___ the morning.（早上有課）","in|on|at|of",0,"正確答案：in。in the morning 是固定用法。其他選項：on、at、of 都不能搭配 the morning。口訣：in the morning, in the afternoon。"],
+    ["【考點：問時間】What time ___ it?（現在幾點）","is|are|do|does",0,"正確答案：is。it 是單數，用 is。其他選項：are 配複數，do、does 後面要接動詞。口訣：What time is it?"],
+    ["【考點：星期】Today is Friday. Tomorrow is ___.（明天是星期六）","Saturday|Thursday|Sunday|Friday",0,"正確答案：Saturday。星期五的隔天是星期六。其他選項：Thursday 是星期四，Sunday 是星期日，Friday 是今天。口訣：Fri, Sat, Sun。"],
+    ["【考點：介系詞】I go home ___ night.（我晚上回家）","at|on|in|to",0,"正確答案：at。at night 是固定用法。其他選項：on、in、to 都不能這樣搭配 night。口訣：at night，in the morning。"],
+    ["【考點：序數】Monday is the ___ day of the week.（星期一是一週的第一天）","first|one|firstly|oneth",0,"正確答案：first。第幾個要用序數，first 是第一。其他選項：one 是數字一，firstly 是副詞「首先」，oneth 不存在。口訣：第一 first，第二 second，第三 third。"],
+    ["【考點：問日期】___ is the meeting?—On Tuesday.（會議是哪一天）","What day|What time|Where|Who",0,"正確答案：What day。回答是星期二，所以問 What day。其他選項：What time 問幾點，Where 問地點，Who 問人。口訣：問星期用 What day。"],
+    ["【考點：月份】My birthday is ___ May.（我的生日在五月）","in|on|at|of",0,"正確答案：in。月份前面用 in。其他選項：on 用在星期或日期，at 用在幾點，of 不能這樣用。口訣：in 加月份、年份。"],
+    ["【考點：時間表達】a quarter past three 是幾點？（三點十五分）","3:15|2:45|3:45|4:15",0,"正確答案：3:15。a quarter 是一刻（15 分），past three 是過了三點，所以是 3:15。其他選項：2:45 是 a quarter to three，3:45 是 a quarter to four，4:15 是 a quarter past four。口訣：past 過幾分，to 差幾分。"]],
+    s:[["Is it Monday today?","今天是星期一嗎？"],["I am not tired.","我不累。"],["Are you ready for tomorrow?","你為明天準備好了嗎？"]]},
+ 4:{q:[["She is ___ engineer.","a|an|the",1,"engineer 的開頭是母音音，用 an。"],["This ___ my pen.","is|are|am",0,"this 是單數，搭配 is。"],["These ___ my files.","is|are|am",1,"these 是複數，搭配 are。"],["I have two ___.","desk|desks|deskes",1,"兩個以上，名詞加 -s。"],["___ is my desk, over there.","This|That|These",1,"遠的東西用 that。"],
+    ["【考點：a / an】I need ___ eraser.（我需要一個橡皮擦）","an|a|two|many",0,"正確答案：an。eraser 開頭是母音音，單數用 an。其他選項：a 用在子音音前，two 和 many 後面要接複數名詞。口訣：母音音前用 an。"],
+    ["【考點：複數】There are two ___ on the desk.（桌上有兩個盒子）","boxes|box|boxs|boxies",0,"正確答案：boxes。box 以 x 結尾，複數加 es。其他選項：box 是單數，boxs 和 boxies 是錯的拼法。口訣：s, x, ch, sh 結尾，複數加 es。"],
+    ["【考點：this / that】___ is my phone, here in my hand.（在我手上的這支是我的手機）","This|That|These|Those",0,"正確答案：This。在手上是近的，單數用 this。其他選項：That 指遠的，These、Those 是複數。口訣：近用 this，遠用 that。"],
+    ["【考點：these / those】___ are my pens, over there.（那邊那些是我的筆）","Those|That|This|These",0,"正確答案：Those。over there 是遠處，複數用 those。其他選項：That、This 是單數，These 是近處的複數。口訣：遠的複數用 those。"],
+    ["【考點：不規則複數】We have five ___ in the office.（辦公室有五位女性員工）","women|woman|womans|womens",0,"正確答案：women。woman 的複數是不規則的 women。其他選項：woman 是單數，womans 與 womens 都是錯的拼法。口訣：woman 變 women，man 變 men。"],
+    ["【考點：There is】There ___ a printer in the office.（辦公室有一台印表機）","is|are|am|be",0,"正確答案：is。a printer 是單數，用 There is。其他選項：are 配複數，am 只配 I，be 是原形。口訣：there is + 單數名詞。"],
+    ["【考點：some / any】There isn't ___ paper in the printer.（印表機裡沒有紙了）","any|some|many|a",0,"正確答案：any。否定句用 any。其他選項：some 用在肯定句，many 配可數複數，paper 是不可數，不能加 a。口訣：否定句與疑問句用 any。"],
+    ["【考點：所有格 's】This is ___ desk.（這是 Amy 的桌子）","Amy's|Amy|Amys|Amy is",0,"正確答案：Amy's。「某人的」用名字加 's。其他選項：Amy 少了所有格，Amys 是複數寫法，Amy is 是主詞加動詞。口訣：名字加 's 表示的。"],
+    ["【考點：the】I have a laptop. ___ laptop is new.（那台筆電是新的）","The|A|An|Some",0,"正確答案：The。前面已經提過 a laptop，再提到就用 the。其他選項：A、An 是第一次提到時用，Some 不能配單數名詞。口訣：第一次提到用 a，第二次用 the。"],
+    ["【考點：受格】Where are my keys? I can't find ___.（我找不到它們）","them|it|they|their",0,"正確答案：them。keys 是複數，find 後面接受格 them。其他選項：it 是單數，they 是主格，their 是所有格。口訣：複數受格是 them。"]],
+    s:[["This is my desk.","這是我的桌子。"],["Those are new computers.","那些是新電腦。"],["I have a phone and a pen.","我有一支電話和一枝筆。"]]},
+ 5:{q:[["There ___ three people in my team.","is|are|am",1,"three people 是複數，用 are。"],["There ___ a phone on the desk.","is|are|be",0,"a phone 是單數，用 is。"],["___ boss is very busy.","My|Me|I",0,"my 是「我的」。"],["「Tom's desk」的意思是？","湯姆的桌子|湯姆是桌子|很多湯姆",0,"'s 表示「…的」。"],["She is my sister. ___ name is Amy.","Her|She|His",0,"her 是「她的」。"],
+    ["【考點：There are】There ___ five engineers in my team.（我的團隊有五位工程師）","are|is|am|be",0,"正確答案：are。engineers 是複數，用 There are。其他選項：is 配單數，am 只配 I，be 是原形。口訣：there are + 複數。"],
+    ["【考點：所有格】That is ___ office.（那是我們的辦公室）","our|we|us|ours",0,"正確答案：our。office 前面要放所有格，we 的所有格是 our。其他選項：we 是主格，us 是受格，ours 是「我們的東西」。口訣：名詞前面放所有格。"],
+    ["【考點：疑問詞 Who】___ is your manager?—Ms. Lin.（你的經理是誰）","Who|What|Where|When",0,"正確答案：Who。回答是一個人，所以問 Who。其他選項：What 問事物，Where 問地點，When 問時間。口訣：問人用 who。"],
+    ["【考點：be 動詞】Mr. Lee and Ms. Chen ___ managers.（李先生和陳小姐是經理）","are|is|am|be",0,"正確答案：are。兩個人是複數，用 are。其他選項：is 配單數，am 只配 I，be 是原形。口訣：A and B 用 are。"],
+    ["【考點：人稱代名詞】Ms. Chen is busy. ___ is in a meeting.（她在開會）","She|He|They|It",0,"正確答案：She。Ms. Chen 是一位女士，用 she。其他選項：He 是男生，They 是複數，It 指東西。口訣：女生 she，男生 he，東西 it。"],
+    ["【考點：所有格代名詞】Is this pen ___?（這枝筆是你的嗎）","yours|your|you|you're",0,"正確答案：yours。句尾不接名詞時，用 yours（你的東西）。其他選項：your 後面要接名詞，you 是主格，you're 是 you are。口訣：後面沒有名詞，用 mine, yours, hers。"],
+    ["【考點：複數】Our company has three ___.（我們公司有三間辦公室）","offices|office|officees|officies",0,"正確答案：offices。office 結尾已經是 e，複數加 s 變 offices。其他選項：office 是單數，officees 與 officies 是錯的拼法。口訣：e 結尾直接加 s。"],
+    ["【考點：人稱代名詞】This is Ms. Lin. ___ is our new manager.（她是我們的新經理）","She|They|We|I",0,"正確答案：She。Ms. Lin 是一位女士，用 she。其他選項：They 是複數，We 與 I 是說話的人。口訣：一位女士用 she。"],
+    ["【考點：How many】___ people are there in your team?（你的團隊有多少人）","How many|How much|How old|How long",0,"正確答案：How many。people 是可數名詞，問數量用 how many。其他選項：How much 配不可數，How old 問年紀，How long 問多久。口訣：可數用 how many。"],
+    ["【考點：a / an】He is ___ honest man.（他是個誠實的人）","an|a|the|one",0,"正確答案：an。honest 的 h 不發音，開頭是母音音，用 an。其他選項：a 用在子音音前，the 與 one 在這裡意思不對。口訣：看發音：honest 是母音音。"]],
+    s:[["There are five people in my team.","我的團隊有五個人。"],["My boss is very busy.","我的老闆很忙。"],["Her brother is my friend.","她的哥哥是我的朋友。"]]},
+ 8:{q:[["He ___ to work by bus.","go|goes|going",1,"he 是第三人稱單數，go 要加 es。"],["I ___ at 7 every morning.","wake up|wakes up|waking up",0,"I 搭配原形動詞。"],["She ___ a report every day.","write|writes|writing",1,"she 搭配 writes。"],["They ___ lunch at noon.","eats|eat|eating",1,"they 搭配原形 eat。"],["My boss ___ in Taipei.","live|lives|living",1,"my boss 是單數第三人稱，用 lives。"],
+    ["【考點：第三人稱單數】My boss ___ at 8 every morning.（我的老闆每天早上八點到）","arrives|arrive|arriving|arrived",0,"正確答案：arrives。my boss 是單數第三人稱，every morning 是習慣，動詞加 s。其他選項：arrive 配複數或 I，arriving 不能單獨當動詞，arrived 是過去式。口訣：he, she, it 的動詞加 s。"],
+    ["【考點：第三人稱單數】She ___ English very well.（她英文說得很好）","speaks|speak|speaking|to speak",0,"正確答案：speaks。she 是單數第三人稱，動詞加 s。其他選項：speak 配 I、you、they，speaking 和 to speak 不能單獨當動詞。口訣：she 後面動詞加 s。"],
+    ["【考點：動詞加 es】He ___ his car on Sunday.（他星期日洗車）","washes|washs|wash|washing",0,"正確答案：washes。wash 以 sh 結尾，第三人稱加 es。其他選項：washs 是錯的拼法，wash 配複數，washing 不能單獨當動詞。口訣：s, x, ch, sh 結尾，加 es。"],
+    ["【考點：y 結尾動詞】Amy ___ English at night.（Amy 晚上讀英文）","studies|studys|study|studyes",0,"正確答案：studies。study 是子音加 y，變 i 加 es。其他選項：studys 與 studyes 是錯的拼法，study 配複數。口訣：子音加 y，去 y 加 ies。"],
+    ["【考點：複數主詞】The engineers ___ at the office.（工程師們在辦公室工作）","work|works|working|worked",0,"正確答案：work。The engineers 是複數，動詞不加 s。其他選項：works 配單數，working 不能單獨當動詞，worked 是過去式。口訣：複數主詞用原形動詞。"],
+    ["【考點：have / has】He ___ a new phone.（他有一支新手機）","has|have|haves|having",0,"正確答案：has。he 搭配 has。其他選項：have 配 I、you、they，haves 是錯的拼法，having 不能單獨當動詞。口訣：he, she, it 用 has。"],
+    ["【考點：簡單現在式】I ___ the news every morning.（我每天早上看新聞）","read|reads|reading|am read",0,"正確答案：read。I 搭配原形，every morning 是習慣。其他選項：reads 配單數第三人稱，reading 不能單獨當動詞，am read 是錯的組合。口訣：I 和 you 用原形動詞。"],
+    ["【考點：第三人稱單數】The machine ___ at 9:00.（機器九點啟動）","starts|start|starting|to start",0,"正確答案：starts。the machine 是單數，動詞加 s。其他選項：start 配複數，starting 與 to start 不能單獨當動詞。口訣：單數主詞配 s。"],
+    ["【考點：第三人稱單數】My sister ___ coffee every day.（我姊姊每天喝咖啡）","drinks|drink|drinking|drank",0,"正確答案：drinks。my sister 是單數，every day 是習慣，動詞加 s。其他選項：drink 配 I、you、they，drinking 不能單獨當動詞，drank 是過去式。口訣：每天的習慣用現在式。"],
+    ["【考點：複數主詞】Tom and Amy ___ lunch together.（Tom 和 Amy 一起吃午餐）","have|has|having|haves",0,"正確答案：have。Tom and Amy 是兩個人，複數用 have。其他選項：has 配單數，having 不能單獨當動詞，haves 是錯的拼法。口訣：A and B 用複數動詞。"]],
+    s:[["I wake up at seven every morning.","我每天早上七點起床。"],["He goes to work by bus.","他搭公車上班。"],["She reads a book at night.","她晚上看書。"]]},
+ 9:{q:[["I ___ drink coffee.","do not|does not|am not",0,"I 的一般動詞否定用 do not。"],["She ___ work on Sunday.","do not|does not|is not",1,"she 用 does not。"],["He doesn't ___ English at home.","speaks|speak|speaking",1,"does not 後面要接原形動詞。"],["We ___ need a new machine.","don't|doesn't|isn't",0,"we 搭配 don't。"],["The machine ___ work today.","doesn't|don't|isn't",0,"the machine 是單數，用 doesn't。"],
+    ["【考點：doesn't】My boss ___ drink coffee.（我的老闆不喝咖啡）","doesn't|don't|isn't|not",0,"正確答案：doesn't。my boss 是單數第三人稱，一般動詞否定用 doesn't。其他選項：don't 配複數，isn't 是 be 動詞用的，not 不能單獨放在這裡。口訣：he, she, it 用 doesn't。"],
+    ["【考點：does not 後原形】She doesn't ___ in Taipei.（她不住在台北）","live|lives|living|lived",0,"正確答案：live。doesn't 後面動詞要回到原形。其他選項：lives 已經由 doesn't 表示了第三人稱，living 與 lived 形式錯誤。口訣：does, doesn't 後面用原形。"],
+    ["【考點：don't】We ___ work on Sundays.（我們星期日不上班）","don't|doesn't|aren't|not",0,"正確答案：don't。we 是複數，一般動詞否定用 don't。其他選項：doesn't 配單數，aren't 是 be 動詞用的，not 不能單獨放在這裡。口訣：I, you, we, they 用 don't。"],
+    ["【考點：does not 後原形】He does not ___ the answer.（他不知道答案）","know|knows|knew|knowing",0,"正確答案：know。does not 後面接原形動詞。其他選項：knows、knew、knowing 都不是原形。口訣：does not + 原形。"],
+    ["【考點：助動詞 do】I ___ not like noisy places.（我不喜歡吵的地方）","do|does|am|are",0,"正確答案：do。I 搭配 do，do not like 表示不喜歡。其他選項：does 配單數第三人稱，am 與 are 是 be 動詞，後面不接 like 的原形。口訣：I do not + 原形。"],
+    ["【考點：縮寫】「does not」的縮寫是？（does not 的縮寫）","doesn't|don't|isn't|didn't",0,"正確答案：doesn't。does not 縮寫成 doesn't。其他選項：don't 是 do not，isn't 是 is not，didn't 是 did not。口訣：does not = doesn't。"],
+    ["【考點：don't】They ___ need a new printer.（他們不需要新印表機）","don't|doesn't|isn't|aren't",0,"正確答案：don't。they 是複數，need 是一般動詞，用 don't。其他選項：doesn't 配單數，isn't 與 aren't 是 be 動詞用的。口訣：一般動詞否定用 do 系列。"],
+    ["【考點：doesn't + 原形】The machine doesn't ___ well today.（今天機器運作不順）","work|works|working|worked",0,"正確答案：work。doesn't 後面接原形動詞 work。其他選項：works、working、worked 都不是原形。口訣：doesn't + 原形。"],
+    ["【考點：be vs do】I ___ tired today.（我今天不累）","am not|don't|doesn't|not",0,"正確答案：am not。tired 是形容詞，要用 be 動詞否定，I am not。其他選項：don't 與 doesn't 後面要接動詞，不接形容詞，not 前面需要 am。口訣：形容詞用 be，動作用 do。"],
+    ["【考點：複數主詞否定】Tom and Amy ___ drive to work.（Tom 和 Amy 不開車上班）","don't|doesn't|isn't|aren't",0,"正確答案：don't。Tom and Amy 是複數，drive 是一般動詞，用 don't。其他選項：doesn't 配單數，isn't 與 aren't 是 be 動詞用的。口訣：複數主詞用 don't。"]],
+    s:[["I do not drink coffee.","我不喝咖啡。"],["He does not work on Sunday.","他星期日不上班。"],["We do not need a new machine.","我們不需要新機器。"]]},
+ 10:{q:[["___ you work on Saturday?","Do|Does|Are",0,"you 搭配 Do。"],["___ he drink tea?","Do|Does|Is",1,"he 搭配 Does。"],["Do you like coffee? Yes, I ___.","do|does|am",0,"簡答用 Yes, I do。"],["I am ___ late. (我從不遲到)","never|always|often",0,"never 是從不。"],["She ___ drinks coffee in the morning. (通常)","usually|usual|use",0,"usually 是通常，副詞放在動詞前。"],
+    ["【考點：Does 問句】___ your manager work on Saturdays?（你的經理週六上班嗎）","Does|Do|Is|Are",0,"正確答案：Does。your manager 是單數第三人稱，一般動詞問句用 Does。其他選項：Do 配複數，Is 與 Are 後面不接原形動詞。口訣：he, she, it 的問句用 Does。"],
+    ["【考點：Does 後原形】Does she ___ a car?（她有車嗎）","have|has|having|had",0,"正確答案：have。Does 後面動詞回到原形 have。其他選項：has、having、had 都不是原形。口訣：Does + 主詞 + 原形。"],
+    ["【考點：頻率副詞】I ___ check email in the morning.（我總是在早上看信）","always|usual|use|alway",0,"正確答案：always。「總是」是 always，放在一般動詞前。其他選項：usual 是形容詞，use 是動詞，alway 是錯的拼法。口訣：頻率副詞放一般動詞前面。"],
+    ["【考點：頻率副詞】He is ___ late.（他從不遲到）","never|none|no|nothing",0,"正確答案：never。「從不」是 never，放在 be 動詞後。其他選項：none、no、nothing 都不是頻率副詞。口訣：頻率副詞放 be 動詞後面。"],
+    ["【考點：How often】How ___ do you check the machine?—Twice a day.（你多久檢查機器一次）","often|many|much|long",0,"正確答案：often。回答是次數，問頻率用 how often。其他選項：How many 問數量，How much 問不可數量或價錢，How long 問多久。口訣：問頻率用 how often。"],
+    ["【考點：簡答】Does he drive to work? No, he ___.（他不開車上班）","doesn't|don't|isn't|not",0,"正確答案：doesn't。問句用 Does，簡答也用 doesn't。其他選項：don't 配複數，isn't 是 be 動詞，not 不能單獨回答。口訣：問句用什麼助動詞，簡答就用什麼。"],
+    ["【考點：介系詞】I have meetings ___ the afternoon.（我下午有會議）","in|on|at|by",0,"正確答案：in。in the afternoon 是固定用法。其他選項：on、at、by 都不能這樣搭配。口訣：in the morning, afternoon, evening。"],
+    ["【考點：頻率副詞】She ___ drinks tea at night.（她有時晚上喝茶）","sometimes|some time|sometime|some times",0,"正確答案：sometimes。「有時」是一個字 sometimes，放在動詞前。其他選項：some time 是一段時間，sometime 是某個時候，some times 是幾次。口訣：sometimes 連在一起，表示有時。"],
+    ["【考點：Do 問句】___ they work on Sunday?（他們星期日上班嗎）","Do|Does|Are|Is",0,"正確答案：Do。they 是複數，一般動詞問句用 Do。其他選項：Does 配單數，Are 與 Is 後面不接原形動詞。口訣：I, you, we, they 的問句用 Do。"],
+    ["【考點：頻率副詞＋第三人稱】My manager usually ___ to the office by train.（我的經理通常搭火車到辦公室）","goes|go|going|is go",0,"正確答案：goes。my manager 是單數，usually 表示習慣，動詞加 es。其他選項：go 配複數，going 不能單獨當動詞，is go 是錯的組合。口訣：單數主詞加頻率副詞，動詞加 s。"]],
+    s:[["Do you work on Saturday?","你星期六要上班嗎？"],["I usually eat lunch at noon.","我通常中午吃午餐。"],["She never comes late.","她從不遲到。"]]},
+ 11:{q:[["___ is your name?","What|Where|When",0,"問名字用 what。"],["___ do you live? In Taipei.","Where|Who|Why",0,"問地點用 where。"],["___ is he? He is my boss.","Who|What|How",0,"問人是誰用 who。"],["___ are you late? Because of traffic.","Why|When|Where",0,"問原因用 why。"],["___ does the meeting start? At 9:00.","When|Who|Which",0,"問時間用 when。"],
+    ["【考點：Where】___ is the meeting room?—On the second floor.（會議室在哪裡）","Where|When|Who|Why",0,"正確答案：Where。回答是地點，問 Where。其他選項：When 問時間，Who 問人，Why 問原因。口訣：問地點用 where。"],
+    ["【考點：How】___ do you go to work?—By train.（你怎麼去上班）","How|What|Who|Why",0,"正確答案：How。回答是交通方式，問方式用 How。其他選項：What 問事物，Who 問人，Why 問原因。口訣：問方式用 how。"],
+    ["【考點：Which】___ one is your desk, this one or that one?（哪一張是你的桌子）","Which|Who|When|Where",0,"正確答案：Which。在兩個以上之中選一個，用 which。其他選項：Who 問人，When 問時間，Where 問地點。口訣：有範圍的選擇用 which。"],
+    ["【考點：What time】___ time does the class start?（課幾點開始）","What|When|Where|Who",0,"正確答案：What。問幾點用 What time。其他選項：When time、Where time、Who time 都不是正確的說法。口訣：What time 問幾點。"],
+    ["【考點：How many】___ people are in the meeting?（會議有多少人）","How many|How much|How long|How old",0,"正確答案：How many。people 是可數複數，問數量用 how many。其他選項：How much 配不可數，How long 問多久，How old 問年紀。口訣：可數問 how many，不可數問 how much。"],
+    ["【考點：Who】___ is that man?—He's our new engineer.（那位男士是誰）","Who|What|Where|When",0,"正確答案：Who。回答是人，問 Who。其他選項：What 問事物，Where 問地點，When 問時間。口訣：問人用 who。"],
+    ["【考點：How much】___ is this notebook?—It's 50 dollars.（這本筆記本多少錢）","How much|How many|How long|How far",0,"正確答案：How much。回答是價錢，問價錢用 how much。其他選項：How many 問數量，How long 問多久，How far 問距離。口訣：問價錢用 how much。"],
+    ["【考點：疑問詞＋does】Where ___ your manager work?（你的經理在哪裡工作）","does|do|is|are",0,"正確答案：does。your manager 是單數，一般動詞問句用 does。其他選項：do 配複數，is 與 are 後面不接原形動詞。口訣：疑問詞 + does/do + 主詞 + 原形。"],
+    ["【考點：Why】___ are you late?—Because the bus was late.（你為什麼遲到）","Why|When|Where|Who",0,"正確答案：Why。回答是原因，問 Why。其他選項：When 問時間，Where 問地點，Who 問人。口訣：問原因用 why，回答用 because。"],
+    ["【考點：How long】___ is the meeting?—One hour.（會議多長）","How long|How many|How much|How often",0,"正確答案：How long。回答是一段時間，問時間長度用 how long。其他選項：How many 問數量，How much 問價錢，How often 問頻率。口訣：問多久用 how long。"]],
+    s:[["What is your name?","你叫什麼名字？"],["Where do you live?","你住哪裡？"],["Why are you late?","你為什麼遲到？"]]},
+ 12:{q:[["She ___ a new car.","have|has|haves",1,"she 搭配 has。"],["I ___ lunch at noon.","have|has|having",0,"I 搭配 have。"],["The meeting is ___ 9:00.","at|in|on",0,"幾點鐘用 at。"],["My birthday is ___ Monday.","on|at|in",0,"星期幾用 on。"],["I live ___ Taipei.","in|on|at",0,"城市用 in。"],
+    ["【考點：交通方式】I go to work ___ train.（我搭火車上班）","by|on|in|with",0,"正確答案：by。搭交通工具用 by，後面不加 the。其他選項：on、in、with 都不能這樣直接接 train。口訣：by + 交通工具。"],
+    ["【考點：固定片語】She goes to the station ___ foot.（她走路去車站）","on|by|in|at",0,"正確答案：on。走路是 on foot。其他選項：by、in、at 都不能搭配 foot。口訣：走路是 on foot。"],
+    ["【考點：have / has】My sister ___ two cats.（我姊姊養兩隻貓）","has|have|haves|having",0,"正確答案：has。my sister 是單數，用 has。其他選項：have 配複數，haves 是錯的拼法，having 不能單獨當動詞。口訣：he, she, it 用 has。"],
+    ["【考點：介系詞】She is ___ home now.（她現在在家）","at|in|on|to",0,"正確答案：at。at home 是固定用法。其他選項：in、on、to 都不能這樣搭配 home。口訣：at home, at work, at school。"],
+    ["【考點：How 問句】How ___ you go to work?（你怎麼上班）","do|does|are|is",0,"正確答案：do。you 搭配 do。其他選項：does 配單數，are 與 is 後面不接原形動詞。口訣：How + do + you + 原形。"],
+    ["【考點：介系詞】I wait ___ the bus stop.（我在公車站等車）","at|in|on|by",0,"正確答案：at。在某個定點用 at。其他選項：in 用在裡面，on 用在表面，by 是「經由」或「在旁邊」。口訣：定點用 at。"],
+    ["【考點：原形動詞】We ___ to the office at 8:30.（八點半我們到辦公室）","go|goes|going|gone",0,"正確答案：go。we 是複數，用原形 go。其他選項：goes 配單數，going 與 gone 不能單獨當動詞。口訣：複數主詞用原形動詞。"],
+    ["【考點：介系詞】They live ___ Taichung.（他們住在台中）","in|at|on|to",0,"正確答案：in。城市前面用 in。其他選項：at、on、to 都不能這樣搭配城市。口訣：in + 城市、國家。"],
+    ["【考點：take】I ___ the MRT every day.（我每天搭捷運）","take|takes|taking|am take",0,"正確答案：take。I 搭配原形，every day 是習慣。其他選項：takes 配單數，taking 不能單獨當動詞，am take 是錯的組合。口訣：I 搭配原形動詞。"],
+    ["【考點：第三人稱＋對比】He ___ to work by bus, but I walk.（他搭公車上班，但我走路）","goes|go|going|is go",0,"正確答案：goes。he 是單數第三人稱，go 加 es。其他選項：go 配 I、you、they，going 不能單獨當動詞，is go 是錯的組合。口訣：he 後面動詞加 s 或 es。"]],
+    s:[["I have breakfast at eight.","我八點吃早餐。"],["The meeting is at nine.","會議在九點。"],["She takes the train to work.","她搭火車上班。"]]},
+ 15:{q:[["I ___ use this machine.","can|cans|am can",0,"can 不會變化，後面接原形動詞。"],["He ___ drive a car.（他不會開車）","can't|can|doesn't can",0,"不會用 can't。"],["___ you help me?","Can|Do can|Are",0,"請求幫忙用 Can you…?"],["「Can I open the door?」的意思是？","我可以開門嗎？|我已經開門了|我不想開門",0,"Can I…? 是詢問許可。"],["The sensor ___ measure small sizes.","can|is|does",0,"can 表示能力。"],
+    ["【考點：形容詞】This is a ___ machine.（這是一台新機器）","new|newly|news|newness",0,"正確答案：new。名詞前面用形容詞，new 是新的。其他選項：newly 是副詞，news 是新聞，newness 是名詞。口訣：形容詞放在名詞前面。"],
+    ["【考點：be + 形容詞】The room is very ___.（房間很大）","big|bigly|bigness|bigs",0,"正確答案：big。be 動詞後面接形容詞，big 是大的。其他選項：bigly、bigness、bigs 都不是正確的字。口訣：be 動詞後面接形容詞。"],
+    ["【考點：比較級】This machine is ___ than that one.（這台比那台小）","smaller|small|smallest|more small",0,"正確答案：smaller。有 than 要用比較級，small 加 er 變 smaller。其他選項：small 是原級，smallest 是最高級，more small 是錯的說法。口訣：短形容詞加 er，後面接 than。"],
+    ["【考點：最高級】She is the ___ person in our team.（她是團隊裡最高的人）","tallest|taller|tall|most tall",0,"正確答案：tallest。有 the 又是在整個團隊中比，用最高級 tallest。其他選項：taller 是比較級，tall 是原級，most tall 是錯的說法。口訣：the + 形容詞加 est。"],
+    ["【考點：can】She ___ speak English.（她會說英文）","can|cans|is can|does can",0,"正確答案：can。can 不會隨主詞變化。其他選項：cans、is can、does can 都是錯的用法。口訣：can 後面接原形，不加 s。"],
+    ["【考點：can't】I ___ open this file.（我打不開這個檔案）","can't|don't can|am not can|no can",0,"正確答案：can't。can 的否定是 can't 或 cannot。其他選項：don't can、am not can、no can 都是錯的用法。口訣：can 的否定是 can't。"],
+    ["【考點：Can 問句】___ I use your phone?（我可以用你的電話嗎）","Can|Do|Am|Are",0,"正確答案：Can。請求許可用 Can I。其他選項：Do、Am、Are 後面都不能直接接原形動詞 use。口訣：Can I + 原形動詞。"],
+    ["【考點：副詞】He works ___.（他工作很努力）","hard|hardly|harder|hards",0,"正確答案：hard。hard 當副詞是努力地。其他選項：hardly 是幾乎不，harder 是比較級，hards 不存在。口訣：hard 是努力，hardly 是幾乎不。"],
+    ["【考點：副詞】He drives ___.（他開車很小心）","carefully|careful|care|carefulness",0,"正確答案：carefully。修飾動詞要用副詞 carefully。其他選項：careful 是形容詞，care 是名詞，carefulness 是名詞。口訣：形容詞加 ly 變副詞。"],
+    ["【考點：can + 原形】He can ___ the file now.（他現在可以打開檔案）","open|opens|opening|opened",0,"正確答案：open。can 後面接原形動詞。其他選項：opens、opening、opened 都不是原形。口訣：can + 原形。"]],
+    s:[["I can use this machine.","我會用這台機器。"],["Can you help me, please?","可以請你幫我嗎？"],["He can't come today.","他今天不能來。"]]},
+ 16:{q:[["You ___ wear safety glasses.（必須）","must|can|are",0,"must 表示必須。"],["I ___ check the machine every day.（需要）","have to|has to|must to",0,"I 搭配 have to。"],["He ___ check it.（需要）","have to|has to|haves to",1,"he 搭配 has to。"],["You look tired. You ___ rest.","should|shouldn't|have",0,"should 表示應該。"],["You ___ touch the machine.（禁止）","mustn't|must|should",0,"mustn't 表示禁止。"],
+    ["【考點：must】You ___ wear a helmet here.（你在這裡必須戴安全帽）","must|musts|are must|must to",0,"正確答案：must。must 表示必須，後面接原形，不加 to。其他選項：musts、are must、must to 都是錯的用法。口訣：must + 原形。"],
+    ["【考點：have to】I ___ finish the report today.（我今天得完成報告）","have to|has to|must to|having to",0,"正確答案：have to。I 搭配 have to 表示必須。其他選項：has to 配單數第三人稱，must to 是錯的用法，having to 不能單獨當動詞。口訣：I, you, we, they 用 have to。"],
+    ["【考點：has to】She ___ check the sensor.（她必須檢查感測器）","has to|have to|must to|musts",0,"正確答案：has to。she 是單數第三人稱，用 has to。其他選項：have to 配 I、you、they，must to 與 musts 是錯的用法。口訣：he, she, it 用 has to。"],
+    ["【考點：don't have to】You ___ come today.（你今天不必來）","don't have to|mustn't|can't|don't must",0,"正確答案：don't have to。「不必」是 don't have to。其他選項：mustn't 是禁止，can't 是不能，don't must 是錯的用法。口訣：mustn't 是禁止，don't have to 是不必。"],
+    ["【考點：mustn't】You ___ use your phone here.（這裡禁止用手機）","mustn't|don't have to|doesn't|aren't",0,"正確答案：mustn't。「禁止」是 mustn't。其他選項：don't have to 是不必，doesn't 與 aren't 不能這樣搭配。口訣：mustn't = 禁止。"],
+    ["【考點：should】You ___ check the result again.（你應該再檢查一次結果）","should|shoulds|should to|are should",0,"正確答案：should。should 表示應該，後面接原形，不加 to。其他選項：shoulds、should to、are should 都是錯的用法。口訣：should + 原形。"],
+    ["【考點：should 後原形】He should ___ the manual.（他應該看手冊）","read|reads|reading|to read",0,"正確答案：read。should 後面接原形動詞。其他選項：reads、reading、to read 都不是原形。口訣：情態動詞後面接原形。"],
+    ["【考點：Should 問句】___ I wear gloves?（我該戴手套嗎）","Should|Do|Am|Are",0,"正確答案：Should。問「該不該」用 Should I。其他選項：Do、Am、Are 後面不能直接接原形動詞 wear。口訣：Should I + 原形。"],
+    ["【考點：must】It is a rule. You ___ follow it.（這是規定，你必須遵守）","must|can|may|could",0,"正確答案：must。規定表示必須，用 must。其他選項：can 是能夠，may 是可以，could 是過去的能力或客氣的請求。口訣：規定與義務用 must。"],
+    ["【考點：mustn't】The tool is hot. You ___ touch it.（工具很燙，你不可以碰）","mustn't|don't have to|should|can",0,"正確答案：mustn't。危險，禁止，用 mustn't。其他選項：don't have to 是不必，should 是應該，can 是可以。口訣：危險禁止用 mustn't。"]],
+    s:[["Please measure the length of the part.","請測量這個零件的長度。"],["The temperature is twenty five degrees.","溫度是二十五度。"],["You must check the sensor.","你必須檢查感測器。"]]},
+ 17:{q:[["I am ___ a part now.","measure|measuring|measures",1,"am 後面要接 V-ing。"],["The machine ___ running.","is|are|do",0,"the machine 是單數，用 is。"],["They ___ working now.","is|are|am",1,"they 搭配 are。"],["She is ___ a report.","writeing|writing|writes",1,"write 去 e 加 ing，變 writing。"],["We ___ not using it.","are|is|do",0,"we 搭配 are。"],
+    ["【考點：現在進行式】The engineer ___ the part now.（工程師現在正在量零件）","is measuring|measures|measure|measured",0,"正確答案：is measuring。now 表示正在做，用 is + V-ing。其他選項：measures 是習慣，measure 配複數，measured 是過去式。口訣：now 搭配 be + V-ing。"],
+    ["【考點：現在進行式】They ___ for the result now.（他們現在在等結果）","are waiting|waits|is waiting|wait",0,"正確答案：are waiting。they 是複數，now 表示正在，用 are + V-ing。其他選項：waits 與 wait 是簡單式，is waiting 配單數。口訣：they + are + V-ing。"],
+    ["【考點：V-ing 規則】The machine is ___ now.（機器現在在運轉）","running|runing|runs|runned",0,"正確答案：running。run 結尾是一個母音加一個子音，要重複子音再加 ing。其他選項：runing 拼法錯誤，runs 與 runned 不能接在 is 後面。口訣：短母音 + 一個子音，重複子音再加 ing。"],
+    ["【考點：進行式否定】I ___ using the printer now.（我現在沒在用印表機）","am not|don't|isn't|not",0,"正確答案：am not。進行式否定是 be 動詞加 not，I am not。其他選項：don't 是簡單式，isn't 不配 I，not 不能單獨放在這裡。口訣：進行式否定：be + not + V-ing。"],
+    ["【考點：進行式問句】___ she working today?（她今天在上班嗎）","Is|Does|Are|Do",0,"正確答案：Is。she 是單數，進行式問句用 Is。其他選項：Does 與 Do 後面要接原形，Are 配複數。口訣：進行式問句：be 動詞放最前。"],
+    ["【考點：進行式問句】What ___ you doing?（你在做什麼）","are|do|is|does",0,"正確答案：are。you 搭配 are，後面是 doing。其他選項：do 與 does 後面不接 doing，is 配單數。口訣：What + be + 主詞 + V-ing。"],
+    ["【考點：現在進行式】Look! The light ___.（看！燈在閃）","is flashing|flashes|flash|flashed",0,"正確答案：is flashing。Look! 表示此刻正在發生，用進行式。其他選項：flashes 是習慣，flash 配複數，flashed 是過去式。口訣：Look! Listen! 搭配進行式。"],
+    ["【考點：進行式 vs 簡單式】I ___ the report now, so please wait.（我現在正在看報告，請稍等）","am reading|read|reads|have read",0,"正確答案：am reading。now 表示正在做，用 am + V-ing。其他選項：read 是簡單式，reads 配單數，have read 表示已經讀過。口訣：now 用進行式。"],
+    ["【考點：V-ing 規則】He is ___ at his desk.（他坐在桌前）","sitting|siting|sits|sit",0,"正確答案：sitting。sit 要重複 t 再加 ing。其他選項：siting 拼法錯誤，sits 與 sit 不能接在 is 後面。口訣：短母音 + 一個子音，重複子音再加 ing。"],
+    ["【考點：進行式否定】They aren't ___ the machine now.（他們現在沒在用機器）","using|use|uses|used",0,"正確答案：using。aren't 後面接 V-ing，use 去 e 加 ing 變 using。其他選項：use、uses、used 都不是 V-ing。口訣：be + not + V-ing。"]],
+    s:[["The result is correct.","結果是正確的。"],["I am measuring a part now.","我現在正在測量一個零件。"],["The machine is running.","機器正在運轉。"]]},
+ 18:{q:[["I ___ the machine every day.","check|am checking|is check",0,"每天的習慣用現在簡單式。"],["Look! He ___ the part now.","checks|is checking|check",1,"此刻正在做，用進行式。"],["She usually ___ coffee.","drinks|is drinking|drink",0,"usually 表示習慣，用簡單式。"],["Please wait. I ___ a call now.","make|am making|makes",1,"now 表示現在正在做。"],["They ___ the room on Fridays.","clean|are cleaning|cleans",0,"on Fridays 表示每個週五，用簡單式。"],
+    ["【考點：簡單式 vs 進行式】He usually ___ the report in the morning.（他通常早上寫報告）","writes|is writing|write|wrote",0,"正確答案：writes。usually 表示習慣，單數用 writes。其他選項：is writing 是正在寫，write 配複數，wrote 是過去式。口訣：usually, often 用簡單式。"],
+    ["【考點：進行式】Please be quiet. I ___ on the phone.（請安靜，我正在講電話）","am talking|talk|talks|talked",0,"正確答案：am talking。現在正在做，用 am + V-ing。其他選項：talk 與 talks 是習慣，talked 是過去式。口訣：正在做用進行式。"],
+    ["【考點：簡單式】The engineers ___ the machines every Monday.（工程師每週一檢查機器）","check|are checking|checks|is checking",0,"正確答案：check。every Monday 是習慣，複數主詞用原形。其他選項：are checking 是正在做，checks 配單數，is checking 配單數且是進行式。口訣：every + 時間，用簡單式。"],
+    ["【考點：V-ing】Why is he ___ the door?（他為什麼在鎖門）","locking|lock|locks|locked",0,"正確答案：locking。is 後面接 V-ing。其他選項：lock、locks、locked 都不能接在 is 後面。口訣：be + V-ing。"],
+    ["【考點：狀態動詞】I ___ the answer.（我知道答案）","know|am knowing|knows|knowing",0,"正確答案：know。know 是狀態動詞，不用進行式。其他選項：am knowing 是錯的用法，knows 配單數，knowing 不能單獨當動詞。口訣：know, like, want 不用進行式。"],
+    ["【考點：現在進行式】Now we ___ the new software.（現在我們在測試新軟體）","are testing|test|tests|is testing",0,"正確答案：are testing。Now 表示正在，we 搭配 are + V-ing。其他選項：test 與 tests 是習慣，is testing 配單數。口訣：now + 進行式。"],
+    ["【考點：簡單式】She ___ a lot of emails every day.（她每天寄很多信）","sends|is sending|send|sending",0,"正確答案：sends。every day 是習慣，she 用 sends。其他選項：is sending 是正在寄，send 配複數，sending 不能單獨當動詞。口訣：every day 用簡單式。"],
+    ["【考點：簡單式問句】___ you often use this machine?（你常用這台機器嗎）","Do|Are|Does|Is",0,"正確答案：Do。often 表示習慣，you 搭配 Do。其他選項：Are 與 Is 後面不接原形，Does 配單數。口訣：習慣問句用 do / does。"],
+    ["【考點：簡單式否定】He ___ work on Sundays.（他星期日不上班）","doesn't|isn't|don't|not",0,"正確答案：doesn't。on Sundays 是習慣，he 用 doesn't。其他選項：isn't 後面要接 V-ing 或形容詞，don't 配複數，not 不能單獨放在這裡。口訣：習慣否定用 do / does not。"],
+    ["【考點：進行式】Right now, she ___ with a customer.（她現在正在跟客戶談）","is talking|talks|talk|talked",0,"正確答案：is talking。Right now 表示此刻，用 is + V-ing。其他選項：talks 是習慣，talk 配複數，talked 是過去式。口訣：right now 用進行式。"]],
+    s:[["I check the machine every day.","我每天檢查機器。"],["I am checking it now.","我現在正在檢查它。"],["Please adjust the tool.","請調整這個工具。"]]},
+ 19:{q:[["I ___ at the office yesterday.","was|were|am",0,"I 的過去式用 was。"],["They ___ late last week.","was|were|are",1,"they 的過去式用 were。"],["___ she at home last night?","Was|Were|Is",0,"she 的過去式疑問句用 Was。"],["The result ___ not good yesterday.","was|were|is",0,"the result 是單數，過去式用 was。"],["We ___ in Taipei two days ago.","was|were|are",1,"we 的過去式用 were。"],
+    ["【考點：was / were】We ___ in the meeting at 10 yesterday.（昨天十點我們在開會）","were|was|are|is",0,"正確答案：were。we 的過去式是 were，yesterday 表示過去。其他選項：was 配 I 與單數，are 與 is 是現在式。口訣：we, you, they 的過去式是 were。"],
+    ["【考點：was】The machine ___ broken last week.（機器上週壞了）","was|were|is|be",0,"正確答案：was。the machine 是單數，last week 是過去，用 was。其他選項：were 配複數，is 是現在式，be 是原形。口訣：I, he, she, it 的過去式是 was。"],
+    ["【考點：were not】They ___ not at work yesterday.（他們昨天沒上班）","were|was|are|is",0,"正確答案：were。they 的過去式是 were。其他選項：was 配單數，are 與 is 是現在式。口訣：複數過去式用 were。"],
+    ["【考點：Were 問句】___ you tired last night?（你昨晚累嗎）","Were|Was|Are|Do",0,"正確答案：Were。you 的過去式問句用 Were。其他選項：Was 配 I 與單數，Are 是現在式，Do 後面要接原形動詞。口訣：you 的過去式是 were。"],
+    ["【考點：before】I check the machine ___ I start work.（開始工作前我先檢查機器）","before|after|then|because",0,"正確答案：before。「在…之前」用 before。其他選項：after 是之後，then 是然後，because 是因為。口訣：before 是前，after 是後。"],
+    ["【考點：after】We have lunch ___ the meeting.（會後吃午餐）","after|before|during|until",0,"正確答案：after。「在…之後」用 after。其他選項：before 是之前，during 是期間，until 是直到。口訣：after 是之後。"],
+    ["【考點：順序詞】First, turn on the machine. ___, check the screen.（首先開機。然後看螢幕）","Then|Before|Because|But",0,"正確答案：Then。表示接下來的步驟，用 Then。其他選項：Before 是之前，Because 是因為，But 是但是。口訣：first, then, finally。"],
+    ["【考點：簡答】Was it late? No, it ___.（遲嗎？沒有）","wasn't|weren't|isn't|doesn't",0,"正確答案：wasn't。問句用 Was，簡答也用 wasn't。其他選項：weren't 配複數，isn't 是現在式，doesn't 後面要接動詞。口訣：問句用什麼，簡答就用什麼。"],
+    ["【考點：ago】I was in Taipei two days ___.（兩天前我在台北）","ago|before|last|past",0,"正確答案：ago。「…以前」用 ago，放在時間後面。其他選項：before 與 past 不能這樣放在 two days 後面，last 要放在時間前面。口訣：two days ago。"],
+    ["【考點：last】The meeting was ___ week.（會議是上週）","last|ago|yesterday|before",0,"正確答案：last。last week 是固定用法。其他選項：ago 要放在時間後，yesterday 不能接 week，before 不能這樣搭配。口訣：last week, last month, last year。"]],
+    s:[["I was at the office yesterday.","我昨天在辦公室。"],["The results were good last week.","上週的結果很好。"],["We were late two days ago.","我們兩天前遲到了。"]]},
+ 22:{q:[["I ___ the report yesterday.（check）","checked|check|checks",0,"過去式加 ed。"],["She ___ the part last week.（measure）","measured|measures|measuring",0,"measure 已經有 e，只加 d。"],["They ___ the machine yesterday.（clean）","cleaned|cleanned|cleans",0,"clean 直接加 ed。"],["He ___ English last year.（study）","studied|studyed|studys",0,"子音加 y 結尾，去 y 加 ied。"],["We ___ to the email this morning.（reply）","replied|replyed|replys",0,"reply 變 replied。"],
+    ["【考點：過去式】I ___ your email yesterday.","received|receive|receives|receiving",0,"正確答案：received。yesterday 表示過去，receive 加 d 變 received。其他選項：receive 與 receives 是現在式，receiving 不能單獨當動詞。口訣：過去的時間線索用過去式。"],
+    ["【考點：過去式】We ___ the schedule last week.","changed|changeed|changes|change",0,"正確答案：changed。last week 是過去，change 已經有 e，只加 d。其他選項：changeed 拼法錯誤，changes 與 change 是現在式。口訣：e 結尾只加 d。"],
+    ["【考點：過去式】She ___ the meeting for 3:00 yesterday.","scheduled|schedule|schedules|scheduling",0,"正確答案：scheduled。yesterday 是過去，schedule 加 d 變 scheduled。其他選項：schedule 與 schedules 是現在式，scheduling 不能單獨當動詞。口訣：規則動詞加 ed 或 d。"],
+    ["【考點：過去式拼法】They ___ the project last month.","stopped|stoped|stopt|stopping",0,"正確答案：stopped。stop 重複 p 再加 ed。其他選項：stoped 與 stopt 拼法錯誤，stopping 不能單獨當動詞。口訣：短母音 + 一個子音，重複子音再加 ed。"],
+    ["【考點：Email 句型】Thank you ___ your help.","for|to|at|of",0,"正確答案：for。thank you for + 名詞，是固定用法。其他選項：to、at、of 都不能搭配 thank you。口訣：thank you for…"],
+    ["【考點：Email 句型】I am writing ___ ask about the schedule.","to|for|at|in",0,"正確答案：to。表示目的用 to + 原形動詞。其他選項：for、at、in 後面不接原形動詞。口訣：I am writing to + 原形。"],
+    ["【考點：Email 句型】Please let me ___ if you have questions.","know|knows|to know|knowing",0,"正確答案：know。let me 後面接原形動詞。其他選項：knows、to know、knowing 都不是原形。口訣：let me + 原形。"],
+    ["【考點：Email 句型】I look forward ___ your reply.","to|for|at|on",0,"正確答案：to。look forward to 是固定用法。其他選項：for、at、on 都不能搭配 look forward。口訣：look forward to + 名詞或 V-ing。"],
+    ["【考點：Email 句型】Please find the file ___.","attached|attach|attaches|attaching",0,"正確答案：attached。「附上的檔案」用過去分詞 attached。其他選項：attach 與 attaches 是動詞，attaching 是進行式。口訣：please find the file attached。"],
+    ["【考點：過去式否定】We ___ receive the file yesterday.","didn't|don't|weren't|doesn't",0,"正確答案：didn't。yesterday 是過去，一般動詞否定用 didn't。其他選項：don't 與 doesn't 是現在式，weren't 是 be 動詞用的。口訣：過去否定：didn't + 原形。"]],
+    s:[["Please find the attached report.","請查收附件的報告。"],["I checked the file yesterday.","我昨天檢查了這個檔案。"],["Thank you for your reply.","謝謝你的回覆。"]]},
+ 23:{q:[["I ___ to the office yesterday.（go）","went|goed|go",0,"go 的過去式是 went。"],["She ___ a new machine last week.（buy）","buyed|bought|buy",1,"buy 的過去式是 bought。"],["He ___ me the file.（give）","gived|give|gave",2,"give 的過去式是 gave。"],["We ___ lunch at noon yesterday.（have）","had|haved|has",0,"have 的過去式是 had。"],["They ___ the result.（see）","saw|seed|see",0,"see 的過去式是 saw。"],
+    ["【考點：不規則過去式】She ___ a report last night.（write）","wrote|writed|written|writes",0,"正確答案：wrote。write 的過去式是 wrote。其他選項：writed 拼法錯誤，written 是過去分詞，writes 是現在式。口訣：write, wrote, written。"],
+    ["【考點：不規則過去式】He ___ the bus to work yesterday.（take）","took|taked|taken|takes",0,"正確答案：took。take 的過去式是 took。其他選項：taked 拼法錯誤，taken 是過去分詞，takes 是現在式。口訣：take, took, taken。"],
+    ["【考點：不規則過去式】We ___ coffee at the meeting.（make）","made|maked|make|makes",0,"正確答案：made。make 的過去式是 made。其他選項：maked 拼法錯誤，make 與 makes 是現在式。口訣：make, made, made。"],
+    ["【考點：不規則過去式】They ___ to the office last Monday.（come）","came|comed|come|comes",0,"正確答案：came。come 的過去式是 came。其他選項：comed 拼法錯誤，come 與 comes 是現在式。口訣：come, came, come。"],
+    ["【考點：不規則過去式】I ___ lunch at 12:30 yesterday.（eat）","ate|eated|eaten|eats",0,"正確答案：ate。eat 的過去式是 ate。其他選項：eated 拼法錯誤，eaten 是過去分詞，eats 是現在式。口訣：eat, ate, eaten。"],
+    ["【考點：不規則過去式】I ___ your message this morning.（get）","got|getted|get|gets",0,"正確答案：got。get 的過去式是 got。其他選項：getted 拼法錯誤，get 與 gets 是現在式。口訣：get, got, got。"],
+    ["【考點：不規則過去式】He ___ the answer yesterday.（know）","knew|knowed|known|knows",0,"正確答案：knew。know 的過去式是 knew。其他選項：knowed 拼法錯誤，known 是過去分詞，knows 是現在式。口訣：know, knew, known。"],
+    ["【考點：不規則過去式】I ___ the file on the desk yesterday.（find）","found|finded|find|finds",0,"正確答案：found。find 的過去式是 found。其他選項：finded 拼法錯誤，find 與 finds 是現在式。口訣：find, found, found。"],
+    ["【考點：現在式 vs 過去式】We ___ to the factory every Monday.（go）","go|went|goes|gone",0,"正確答案：go。every Monday 是習慣，we 用現在式 go。其他選項：went 是過去式，goes 配單數，gone 是過去分詞。口訣：every + 時間，用現在式。"],
+    ["【考點：不規則過去式】She ___ her key at home yesterday.（leave）","left|leaved|leave|leaves",0,"正確答案：left。leave 的過去式是 left。其他選項：leaved 拼法錯誤，leave 與 leaves 是現在式。口訣：leave, left, left。"]],
+    s:[["I went to the office yesterday.","我昨天去了辦公室。"],["She bought a new tool.","她買了一個新工具。"],["He gave me the report.","他把報告給了我。"]]},
+ 24:{q:[["I did not ___ the report.","send|sent|sending",0,"did not 後面接原形動詞。"],["___ you check the machine yesterday?","Did|Do|Were",0,"過去的疑問句用 Did。"],["She didn't ___ to work.（come）","came|come|comes",1,"didn't 後面接原形。"],["Did he call you? No, he ___.","didn't|don't|wasn't",0,"簡答用 didn't。"],["We didn't ___ the answer.（know）","knew|know|known",1,"didn't 後面接原形 know。"],
+    ["【考點：Did 問句】___ they finish the report last night?","Did|Do|Does|Were",0,"正確答案：Did。last night 是過去，一般動詞問句用 Did。其他選項：Do 與 Does 是現在式，Were 後面不接原形動詞。口訣：過去問句用 Did。"],
+    ["【考點：Did 後原形】Did she ___ the file?（see）","see|saw|seen|sees",0,"正確答案：see。Did 後面接原形動詞。其他選項：saw、seen、sees 都不是原形。口訣：Did + 主詞 + 原形。"],
+    ["【考點：didn't】I ___ go to the office yesterday.","didn't|don't|doesn't|wasn't",0,"正確答案：didn't。yesterday 是過去，用 didn't + 原形。其他選項：don't 與 doesn't 是現在式，wasn't 後面不接原形動詞 go。口訣：過去否定用 didn't。"],
+    ["【考點：疑問詞＋did】What ___ you do last Sunday?","did|do|does|were",0,"正確答案：did。last Sunday 是過去，疑問詞後面用 did。其他選項：do 與 does 是現在式，were 後面不接原形動詞。口訣：疑問詞 + did + 主詞 + 原形。"],
+    ["【考點：Did 簡答】Did they call you? Yes, they ___.","did|do|were|have",0,"正確答案：did。問句用 Did，簡答也用 did。其他選項：do 是現在式，were 與 have 不能這樣簡答。口訣：問句用什麼，簡答就用什麼。"],
+    ["【考點：不規則過去式】He ___ to the station this morning.（run）","ran|runned|run|runs",0,"正確答案：ran。run 的過去式是 ran。其他選項：runned 拼法錯誤，run 與 runs 是現在式。口訣：run, ran, run。"],
+    ["【考點：不規則過去式】She ___ me the news yesterday.（tell）","told|telled|tell|tells",0,"正確答案：told。tell 的過去式是 told。其他選項：telled 拼法錯誤，tell 與 tells 是現在式。口訣：tell, told, told。"],
+    ["【考點：didn't 後原形】He didn't ___ the email.（send）","send|sent|sends|sending",0,"正確答案：send。didn't 後面接原形動詞。其他選項：sent、sends、sending 都不是原形。口訣：didn't + 原形。"],
+    ["【考點：疑問詞＋did】Where ___ you go last weekend?","did|do|were|are",0,"正確答案：did。last weekend 是過去，用 did + 原形。其他選項：do 是現在式，were 與 are 後面不接原形動詞。口訣：過去的 where 問句用 did。"],
+    ["【考點：疑問詞＋did】When ___ the meeting start yesterday?","did|does|was|is",0,"正確答案：did。yesterday 是過去，後面接原形 start，所以用 did。其他選項：does 是現在式，was 與 is 後面不接原形動詞。口訣：did 後面一定接原形。"]],
+    s:[["I did not send the file.","我沒有寄出那個檔案。"],["Did you check the machine?","你檢查過機器了嗎？"],["We met at the meeting.","我們在會議上見了面。"]]},
+ 25:{q:[["I ___ send the file tomorrow.","will|am|did",0,"will + 原形動詞表示未來。"],["She is going to ___ a trip next week.","take|takes|took",0,"be going to 後面接原形動詞。"],["We ___ going to meet at 3:00.","is|are|will",1,"we 搭配 are going to。"],["It's cold. I ___ close the window.（臨時決定）","will|did|was",0,"臨時決定用 will。"],["He ___ come tomorrow.（不會來）","won't|doesn't|didn't",0,"won't 是 will not 的縮寫。"],
+    ["【考點：will】I ___ call you tomorrow.","will|am|did|do",0,"正確答案：will。tomorrow 是未來，用 will + 原形。其他選項：am 後面不接原形，did 與 do 後面不能這樣表示未來。口訣：will + 原形表示未來。"],
+    ["【考點：will 後原形】She will ___ the meeting next week.","join|joins|joined|joining",0,"正確答案：join。will 後面接原形動詞。其他選項：joins、joined、joining 都不是原形。口訣：will + 原形。"],
+    ["【考點：be going to】He is going to ___ the client tomorrow.","meet|meets|met|meeting",0,"正確答案：meet。be going to 後面接原形動詞。其他選項：meets、met、meeting 都不是原形。口訣：be going to + 原形。"],
+    ["【考點：won't】They ___ be late tomorrow.","won't|don't|aren't|didn't",0,"正確答案：won't。tomorrow 是未來，won't 是 will not，表示不會。其他選項：don't 與 didn't 是現在與過去，aren't 後面不接原形 be。口訣：will not = won't。"],
+    ["【考點：Will 問句】___ you attend the meeting tomorrow?","Will|Did|Are|Does",0,"正確答案：Will。tomorrow 是未來，問句用 Will。其他選項：Did 是過去，Are 後面不接原形，Does 配單數。口訣：Will + 主詞 + 原形。"],
+    ["【考點：未來式】Next week, I ___ to Taipei.","will go|went|goes|have gone",0,"正確答案：will go。Next week 是未來，用 will + 原形。其他選項：went 是過去式，goes 不配 I，have gone 是現在完成式。口訣：未來時間用 will。"],
+    ["【考點：be going to】Look at the clouds. It ___ rain.","is going to|are going to|did|does",0,"正確答案：is going to。看得出來快下雨了，用 be going to，it 配 is。其他選項：are going to 配複數，did 與 does 不能這樣表示未來。口訣：有跡象的未來用 be going to。"],
+    ["【考點：be going to 問句】___ you going to take a taxi?","Are|Do|Will|Is",0,"正確答案：Are。you 搭配 Are，是 be going to 的問句。其他選項：Do 與 Will 不能再接 going to，Is 配單數。口訣：Are you going to + 原形？"],
+    ["【考點：介系詞】The flight leaves ___ 6:30 a.m.","at|on|in|by",0,"正確答案：at。幾點鐘用 at。其他選項：on 用在星期或日期，in 用在月份或年份，by 是「在…之前」。口訣：at + 幾點。"],
+    ["【考點：介系詞】We will have a meeting ___ Friday.","on|in|at|to",0,"正確答案：on。星期幾前面用 on。其他選項：in、at、to 都不能這樣搭配星期。口訣：on + 星期。"]],
+    s:[["We will discuss the project tomorrow.","我們明天會討論這個專案。"],["I am going to visit the customer.","我打算去拜訪客戶。"],["The meeting will start at three.","會議三點開始。"]]},
+ 26:{q:[["The sensor is ___ the desk.（放在桌面上）","on|in|at",0,"接觸表面用 on。"],["I was late ___ the bus was late.","because|so|but",0,"because 引導原因。"],["It was cold, ___ I wore a jacket.","so|because|but",0,"so 引導結果。"],["I like coffee, ___ I don't like tea.","but|so|because",0,"but 表示轉折。"],["I go to work ___ bus.","by|on|at",0,"搭乘交通工具用 by。"],
+    ["【考點：介系詞】The file is ___ the folder.","in|on|at|by",0,"正確答案：in。檔案在資料夾裡面，用 in。其他選項：on 是在表面上，at 是在定點，by 是在旁邊。口訣：in 在裡面，on 在上面。"],
+    ["【考點：位置】The printer is ___ the door.","next to|next|nearly|beside to",0,"正確答案：next to。「在旁邊」是 next to。其他選項：next 後面需要 to，nearly 是幾乎，beside to 是錯的用法。口訣：next to = beside。"],
+    ["【考點：between】The room is ___ the office and the lab.","between|among|behind|beside",0,"正確答案：between。兩個之間用 between。其他選項：among 是三個以上之中，behind 是後面，beside 是旁邊，後面不能接 and。口訣：between A and B。"],
+    ["【考點：連接詞 so】The train was late, ___ he is late.","so|because|but|or",0,"正確答案：so。前面是原因，後面是結果，用 so。其他選項：because 引導原因，but 是轉折，or 是選擇。口訣：原因，so 結果。"],
+    ["【考點：連接詞 or】Do you want tea ___ coffee?","or|and|but|so",0,"正確答案：or。二選一用 or。其他選項：and 是和，but 是但是，so 是所以。口訣：選擇用 or。"],
+    ["【考點：連接詞 when】Please call me ___ you arrive.","when|because|but|so",0,"正確答案：when。「當…的時候」用 when。其他選項：because 是因為，but 是但是，so 是所以。口訣：when 引導時間。"],
+    ["【考點：連接詞 before】Check the machine ___ you start it.","before|after|because|so",0,"正確答案：before。先檢查再啟動，用 before。其他選項：after 是之後，because 是因為，so 是所以。口訣：before + 子句。"],
+    ["【考點：介系詞】The meeting room is ___ the second floor.","on|at|in|by",0,"正確答案：on。樓層前面用 on。其他選項：at、in、by 都不能這樣搭配樓層。口訣：on the first floor。"],
+    ["【考點：連接詞 if】___ it rains tomorrow, we will stay at the office.","If|And|Or|So",0,"正確答案：If。假設的情況用 If。其他選項：And 是和，Or 是或，So 是所以。口訣：if + 現在式，will + 原形。"],
+    ["【考點：連接詞】I was tired, ___ I finished the report.","but|because|or|when",0,"正確答案：but。前後語意是轉折，用 but。其他選項：because 是因為，or 是或，when 是當…時。口訣：but 表示轉折。"]],
+    s:[["The sensor is on the desk.","感測器在桌子上。"],["I was late because the bus was late.","我遲到是因為公車遲到。"],["I like coffee, but I don't like tea.","我喜歡咖啡，但不喜歡茶。"]]}
+};
+
+/* ---------- schedule data ---------- */
+function wkdayBlocks(day){
+  return [
+    {label:"單字",min:20,html:'<div class="words">'+day.v.map(function(x){return '<span class="w"><b>'+esc(x[0])+'</b><span>'+esc(x[1])+'</span></span>'}).join("")+'</div><div style="font-size:13px;color:var(--muted);margin-top:6px">到練習頁做單字卡和單字測驗，再加 3 至 8 個自己遇到的字。<br>另外到「擴充字庫」每天學約 10 個新字（含搭配詞），每週三、五到「字根字首站」學一站。</div>'},
+    {label:"文法",min:30,html:esc(day.g)+" 到練習頁做文法練習。"},
+    {label:"發音與聽力",min:30,html:"前 10 分鐘練發音：<b>"+esc(day.p)+"</b> 後 20 分鐘到練習頁做聽寫跟讀。"},
+    {label:"書寫與口說",min:10,html:esc(day.w)+" 到練習頁寫完並檢查。"}
+  ];
+}
+function satBlocks(){return [
+  {label:"單字總測",min:30,html:"在練習頁選「本週」，做單字卡和單字測驗，答錯的會進錯題本。"},
+  {label:"文法重做",min:30,html:"做本週的文法練習，再到錯題本重做錯題。"},
+  {label:"聽寫",min:20,html:"在練習頁選「本週」做聽寫跟讀。"},
+  {label:"錯題本與口說",min:10,html:"整理錯題本，再大聲唸出本週的聽寫句子。"}
+];}
+function sunBlocks(){return [
+  {label:"輕鬆日",min:30,html:"只做單字卡複習和錯題本，不用趕進度。預習下週主題的單字，可以先到練習頁的下週日期看單字卡。"}
+];}
+function finalSun(){return [
+  {label:"月底檢測",min:60,html:"到練習頁做綜合測驗（選「到目前為止」），再做一次「入門診斷」，網站會和第 1 天的分數比較。建議再用 ETS 官方的 TOEIC Bridge 樣題做一次，作為真實參考。"},
+  {label:"回顧與規劃",min:30,html:"看錯題本，把本月最常錯的三個類型寫下來，下個月優先補強。"}
+];}
+
+var DAYS=[];
+(function(){
+  for(var i=0;i<28;i++){
+    var wd=(i%7)+1, d=new Date(START.getTime()); d.setDate(START.getDate()+i);
+    var o={i:i,date:d,week:Math.floor(i/7)};
+    if(wd===6){o.t="本週複習";o.type="sat";o.blocks=satBlocks();}
+    else if(wd===7){o.type="sun"; if(i===27){o.t="月底檢測";o.blocks=finalSun();}else{o.t="輕鬆日";o.blocks=sunBlocks();}}
+    else{o.t=WD[i+1].t;o.type="wk";o.blocks=wkdayBlocks(WD[i+1]);}
+    DAYS.push(o);
+  }
+})();
+
+/* ---------- helpers ---------- */
+function $(id){return document.getElementById(id);}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function fmt(d){return (d.getMonth()+1)+"/"+d.getDate()+" "+DOW[d.getDay()];}
+function isWk(n){return !!WD[n];}
+
+/* ---------- storage ---------- */
+var KEY="eng-month1-v2", state={}, extra={wrong:{},scores:{},mix:[],writing:{},diag:[],ext:{},roots:{}};
+try{var raw=localStorage.getItem(KEY); if(raw){var o=JSON.parse(raw)||{}; state=o.state||{}; extra.wrong=o.wrong||{}; extra.scores=o.scores||{}; extra.mix=o.mix||[]; extra.writing=o.writing||{}; extra.diag=o.diag||[]; extra.ext=o.ext||{}; extra.roots=o.roots||{};}}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({state:state,wrong:extra.wrong,scores:extra.scores,mix:extra.mix,writing:extra.writing,diag:extra.diag,ext:extra.ext,roots:extra.roots}));}catch(e){}}
+
+/* ---------- speech ---------- */
+var TTS=('speechSynthesis' in window)&&(typeof SpeechSynthesisUtterance!=='undefined'), VOICE=null;
+function pickVoice(){if(!TTS)return;try{var vs=speechSynthesis.getVoices();VOICE=vs.filter(function(v){return /en[-_]US/i.test(v.lang);})[0]||vs.filter(function(v){return /^en/i.test(v.lang);})[0]||null;}catch(e){}}
+if(TTS){pickVoice();try{speechSynthesis.onvoiceschanged=pickVoice;}catch(e){}}
+function say(text,rate){if(!TTS)return;try{speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(text);u.lang='en-US';if(VOICE)u.voice=VOICE;u.rate=rate||0.9;speechSynthesis.speak(u);}catch(e){}}
+
+/* ---------- pools ---------- */
+var ALLW=[]; Object.keys(WD).forEach(function(k){WD[k].v.forEach(function(w){ALLW.push([w[0],w[1],+k]);});});
+var WMAP={}; ALLW.forEach(function(w){WMAP[w[0]]=w;});
+function wordsFor(days){var r=[];days.forEach(function(d){WD[d].v.forEach(function(w){r.push(w);});});return r;}
+
+/* ---------- practice context ---------- */
+var P={day:1,range:"day"}, curAct=null;
+function rangeDays(){
+  var d=P.day, out=[], n;
+  if(P.range==="day"&&isWk(d)) return [d];
+  if(P.range==="week"){var wk=Math.floor((d-1)/7);for(n=wk*7+1;n<=wk*7+5;n++) if(isWk(n)) out.push(n);return out;}
+  for(n=1;n<=d;n++) if(isWk(n)) out.push(n);
+  return out.length?out:[1];
+}
+function setPractice(day){P.day=day;P.range=isWk(day)?"day":(day===28?"all":"week");}
+function tickFor(act){
+  var i=P.day-1, bi=-1;
+  if(P.range==="day"&&isWk(P.day)){bi={cards:0,vq:0,gq:1,dict:2,listen:"L",write:3}[act];}
+  else if(DAYS[i].type==="sat"){bi={vq:0,gq:1,dict:2,listen:"L"}[act];}
+  else if(i===27&&act==="mix"){bi=0;}
+  else if(DAYS[i].type==="sun"&&i!==27&&(act==="cards"||act==="vq"||act==="gq"||act==="dict"||act==="listen"||act==="mix")){bi=0;}
+  if(bi===undefined||bi<0) return;
+  state[i+"-"+bi]=1; save(); renderSched();
+}
+
+/* ---------- question builders ---------- */
+function vq(w){
+  var dir=Math.random()<0.5?0:1, correct=dir?w[0]:w[1], opts=[correct], pool=shuffle(ALLW), k;
+  for(k=0;k<pool.length&&opts.length<4;k++){var c=dir?pool[k][0]:pool[k][1]; if(opts.indexOf(c)<0) opts.push(c);}
+  opts=shuffle(opts);
+  return {id:"v:"+w[0],prompt:dir?"「"+w[1]+"」的英文是？":"「"+w[0]+"」是什麼意思？",say:dir?null:w[0],opts:opts,ans:opts.indexOf(correct),exp:w[0]+" = "+w[1]};
+}
+function gq(day,idx){
+  var q=QS[day].q[idx], opts=q[1].split("|"), order=shuffle(opts.map(function(_,i){return i;}));
+  return {id:"g:"+day+":"+idx,prompt:q[0],opts:order.map(function(i){return opts[i];}),ans:order.indexOf(q[2]),exp:q[3]};
+}
+/* diagnostic: t tag, a audio script (spoken), c passage shown on screen, q question, o options, n answer index, e explanation */
+var DIAG=[
+ {t:"聽力・回應",a:"Where is the meeting room?",q:"請聽問句，選出最適合的回答。",o:["It's on the second floor.","Yes, it is.","At two o'clock."],n:0,e:"Where 問地點，回答要說明位置。"},
+ {t:"聽力・回應",a:"What time does the meeting start?",q:"請聽問句，選出最適合的回答。",o:["At nine thirty.","In the meeting room.","Yes, I do."],n:0,e:"What time 問時間。"},
+ {t:"聽力・回應",a:"Do you need a new pen?",q:"請聽問句，選出最適合的回答。",o:["No, I have one.","It's on the desk.","At the office."],n:0,e:"Do you…? 要用 Yes / No 開頭回答。"},
+ {t:"聽力・回應",a:"Who is your manager?",q:"請聽問句，選出最適合的回答。",o:["Ms. Lin is my manager.","Yes, she is.","By bus."],n:0,e:"Who 問人是誰。"},
+ {t:"聽力・回應",a:"How many people are in your team?",q:"請聽問句，選出最適合的回答。",o:["There are six people.","On Friday.","Yes, I am."],n:0,e:"How many 問數量。"},
+ {t:"聽力・短對話",a:"Hello, Amy. Is the report ready? ... Not yet. I will send it this afternoon.",s:"男：Hello, Amy. Is the report ready?　女：Not yet. I will send it this afternoon.",q:"請聽對話：Amy 什麼時候會寄出報告？",o:["This morning","This afternoon","Tomorrow"],n:1,e:"對話最後說 this afternoon（今天下午）。"},
+ {t:"聽力・短對話",a:"The machine is not working. ... I will check it now.",s:"女：The machine is not working.　男：I will check it now.",q:"請聽對話：男士會做什麼？",o:["Check the machine","Buy a machine","Go home"],n:0,e:"I will check it now 表示他會馬上檢查。"},
+ {t:"聽力・短對話",a:"Can you come to the office on Saturday? ... Sorry, I can't. I am busy.",s:"男：Can you come to the office on Saturday?　女：Sorry, I can't. I am busy.",q:"請聽對話：女士說了什麼？",o:["She is busy.","She is sick.","She will come."],n:0,e:"I can't. I am busy 表示她很忙，不能來。"},
+ {t:"聽力・短對話",a:"Attention, please. The meeting will start at ten o'clock in Room B.",s:"廣播：Attention, please. The meeting will start at ten o'clock in Room B.",q:"請聽廣播：會議在哪裡舉行？",o:["Room A","Room B","Room C"],n:1,e:"廣播說 in Room B。"},
+ {t:"聽力・短對話",a:"How do you go to work? ... I take the train. It takes thirty minutes.",s:"女：How do you go to work?　男：I take the train. It takes thirty minutes.",q:"請聽對話：通勤要多久？",o:["Ten minutes","Thirty minutes","One hour"],n:1,e:"It takes thirty minutes 是花三十分鐘。"},
+ {t:"閱讀・句子填空",q:"She ___ to work by train.",o:["go","goes","going","is go"],n:1,e:"she 是第三人稱單數，用 goes。"},
+ {t:"閱讀・句子填空",q:"I am ___ engineer.",o:["a","an","the","some"],n:1,e:"engineer 母音開頭，用 an。"},
+ {t:"閱讀・句子填空",q:"Please ___ the file to me by email.",o:["send","sends","sending","sent"],n:0,e:"Please 後面接原形動詞。"},
+ {t:"閱讀・句子填空",q:"I was late ___ the bus was late.",o:["because","so","but","or"],n:0,e:"because 表示原因。"},
+ {t:"閱讀・句子填空",q:"The machine is not ___. It does not start.",o:["working","work","works","worked"],n:0,e:"is not 後面接 V-ing。"},
+ {t:"閱讀・短文理解",c:"NOTICE: The office will be closed on Friday, December 25. Please send your reports before Thursday.",q:"When should people send their reports?",o:["Before Thursday","On Friday","On December 25","After Friday"],n:0,e:"文中說 before Thursday（星期四以前）。"},
+ {t:"閱讀・短文理解",c:"Hello Mr. Chen, Please find the attached price list. Please call me if you have any questions. Thank you. Amy Lin",q:"What is attached to the email?",o:["A price list","A report","A schedule","A photo"],n:0,e:"文中說 the attached price list。"},
+ {t:"閱讀・短文理解",c:"Hello Mr. Chen, Please find the attached price list. Please call me if you have any questions. Thank you. Amy Lin",q:"What should Mr. Chen do if he has questions?",o:["Call Amy","Write a report","Visit the office","Send a file"],n:0,e:"文中說 Please call me if you have any questions。"},
+ {t:"閱讀・短文理解",c:"Meeting schedule — 9:00 Plan review / 10:00 Test results / 11:00 Lunch",q:"What is at 10:00?",o:["Plan review","Test results","Lunch","A trip"],n:1,e:"10:00 的項目是 Test results。"},
+ {t:"閱讀・短文理解",c:"Safety rule: Wear safety glasses in the machine room.",q:"What must people do in the machine room?",o:["Wear safety glasses","Turn off the machines","Clean the room","Eat lunch"],n:0,e:"規定是 Wear safety glasses。"}
+];
+function dq(i){
+  var d=DIAG[i], order=shuffle(d.o.map(function(_,k){return k;}));
+  return {id:"d:"+i,prompt:d.q,opts:order.map(function(k){return d.o[k];}),ans:order.indexOf(d.n),exp:d.e,tag:d.t,audio:d.a||null,script:d.s||null,ctx:d.c||null};
+}
+function qFromId(id){
+  var xq=(typeof extQFromId==="function")?extQFromId(id):null; if(xq) return xq;
+  if(id.charAt(0)==="d"){var di=+id.slice(2);return DIAG[di]?dq(di):null;}
+  if(id.charAt(0)==="v"){var w=WMAP[id.slice(2)];return w?vq(w):null;}
+  var p=id.split(":");return QS[p[1]]&&QS[p[1]].q[+p[2]]?gq(+p[1],+p[2]):null;
+}
+function limit(){return P.range==="day"?1:(P.range==="week"?2:3);}
+
+/* ---------- quiz runner ---------- */
+function runQuiz(box,qs,opt){
+  var i=0,right=0,missed=[],results=[];
+  function step(){
+    if(i>=qs.length){return done();}
+    var q=qs[i], h='';
+    h+='<div class="qhead"><b>'+esc(opt.title)+'</b><span class="mono">'+(i+1)+' / '+qs.length+'</span></div>';
+    h+='<div class="qbar"><i style="width:'+Math.round(i/qs.length*100)+'%"></i></div>';
+    if(q.ctx) h+='<div class="ref" style="font-size:17px">'+esc(q.ctx)+'</div>';
+    h+='<p class="qprompt">'+esc(q.prompt)+(q.say&&TTS?' <button type="button" class="btn ghost small" id="qsay">播放發音</button>':'')+'</p>';
+    if(q.audio){
+      if(TTS) h+='<div class="row" style="margin:0 0 14px"><button type="button" class="btn" id="qa1">播放</button><button type="button" class="btn ghost" id="qa2">慢速播放</button></div>';
+      else h+='<div class="ref" style="font-size:17px"><span class="mono">這個瀏覽器無法播放語音，改成閱讀原文：</span><br>'+esc(q.script||q.audio)+'</div>';
+    }
+    h+='<div class="opts">'+q.opts.map(function(o,k){return '<button type="button" class="opt" data-i="'+k+'">'+esc(o)+'</button>';}).join('')+'</div>';
+    h+='<div class="fb" id="fb" aria-live="polite"></div><div class="row" id="nx"></div>';
+    box.innerHTML=h;
+    if(q.say&&TTS){$("qsay").onclick=function(){say(q.say,0.85);};}
+    if(q.audio&&TTS){var tx=q.audio.replace(/\.\.\./g,". ");$("qa1").onclick=function(){say(tx,0.85);};$("qa2").onclick=function(){say(tx,0.55);};setTimeout(function(){say(tx,0.85);},200);}
+    Array.prototype.forEach.call(box.querySelectorAll(".opt"),function(b){
+      b.onclick=function(){
+        var k=+b.getAttribute("data-i"), ok=k===q.ans;
+        Array.prototype.forEach.call(box.querySelectorAll(".opt"),function(x,xi){x.disabled=true;if(xi===q.ans)x.classList.add("ok");});
+        if(!ok)b.classList.add("bad");
+        if(ok){right++;delete extra.wrong[q.id];}else{extra.wrong[q.id]=1;missed.push(q);}
+        results.push({tag:q.tag,ok:ok});
+        save();updWrong();
+        $("fb").innerHTML=(ok?'<span class="good">答對了。</span> ':'<span class="miss">答錯了，正確答案是 '+esc(q.opts[q.ans])+'。</span> ')+esc(q.exp)+(q.script?'<br><span class="mono">原文：'+esc(q.script)+'</span>':'');
+        $("nx").innerHTML='<button type="button" class="btn" id="nxb">'+(i+1>=qs.length?'看結果':'下一題')+'</button>';
+        $("nxb").onclick=function(){i++;step();};
+        $("nxb").focus();
+      };
+    });
+  }
+  function done(){
+    var pct=Math.round(right/qs.length*100), h='';
+    h+='<div class="qhead"><b>'+esc(opt.title)+'</b><span class="mono">完成</span></div>';
+    h+='<div class="score">'+pct+'%</div><p>答對 '+right+' 題，共 '+qs.length+' 題。'+(missed.length?'答錯的題目已經收進錯題本。':'全部答對。')+'</p>';
+    if(missed.length){h+='<ul class="missed">'+missed.map(function(q){return '<li>'+(q.audio?'<span class="mono">原文：'+esc(q.script||q.audio)+'</span><br>':'')+esc(q.prompt)+'<br><span class="mono">答案：'+esc(q.opts[q.ans])+'　'+esc(q.exp)+'</span></li>';}).join('')+'</ul>';}
+    h+='<div class="row"><button type="button" class="btn" id="again">再做一次</button></div>';
+    box.innerHTML=h;
+    $("again").onclick=function(){opt.again();};
+    if(opt.onDone) opt.onDone(pct,results);
+  }
+  step();
+}
+function bestKey(act){return act+":"+P.day+":"+P.range;}
+function recordBest(act,pct){var k=bestKey(act);if(!(extra.scores[k]>=pct)){extra.scores[k]=pct;}save();renderHub();}
+
+/* ---------- activities ---------- */
+function stage(){return $("stage");}
+
+function startCards(){
+  var all=shuffle(wordsFor(rangeDays())); if(P.range!=="day") all=all.slice(0,20);
+  var queue=all.slice(), total=queue.length, flipped=false, seen=0, box=stage();
+  function step(){
+    if(!queue.length){
+      box.innerHTML='<div class="qhead"><b>單字卡</b><span class="mono">完成</span></div><div class="score">'+total+' 字</div><p>這一輪的單字都記住了。接著可以做單字測驗，確認真的記得。</p><div class="row"><button type="button" class="btn" id="again">再來一輪</button></div>';
+      $("again").onclick=startCards; tickFor("cards"); return;
+    }
+    var w=queue[0];
+    var h='<div class="qhead"><b>單字卡</b><span class="mono">還剩 '+queue.length+' 張</span></div><div class="qbar"><i style="width:'+Math.round((total-queue.length)/total*100)+'%"></i></div>';
+    h+='<div class="big">'+esc(w[0])+'</div>';
+    h+='<div class="row" style="margin-top:0">'+(TTS?'<button type="button" class="btn ghost" id="sp">播放發音</button>':'')+'<button type="button" class="btn ghost" id="fl">'+(flipped?'隱藏中文':'顯示中文')+'</button></div>';
+    h+='<p class="qprompt" style="margin-top:16px;min-height:34px">'+(flipped?esc(w[1]):'')+'</p>'+((flipped&&typeof colHtml==="function")?colHtml(w[0]):'');
+    h+='<div class="row"><button type="button" class="btn" id="kn">記得了</button><button type="button" class="btn ghost" id="ag">再看一次</button></div>';
+    box.innerHTML=h;
+    if(TTS)$("sp").onclick=function(){say(w[0],0.85);};
+    $("fl").onclick=function(){flipped=!flipped;step();};
+    $("kn").onclick=function(){queue.shift();flipped=false;step();};
+    $("ag").onclick=function(){queue.push(queue.shift());flipped=false;step();};
+  }
+  step();
+}
+
+function startVQ(){
+  var ws=shuffle(wordsFor(rangeDays())).slice(0,[12,15,20][limit()-1]);
+  runQuiz(stage(),ws.map(vq),{title:"單字測驗",again:startVQ,onDone:function(p){recordBest("vq",p);tickFor("vq");}});
+}
+function startGQ(){
+  var ids=[];rangeDays().forEach(function(d){QS[d].q.forEach(function(_,i){ids.push([d,i]);});});
+  ids=(P.range==="day"?ids:shuffle(ids)).slice(0,[15,20,30][limit()-1]);
+  runQuiz(stage(),ids.map(function(x){return gq(x[0],x[1]);}),{title:"文法練習",again:startGQ,onDone:function(p){recordBest("gq",p);tickFor("gq");}});
+}
+function startMix(){
+  var old=P.range; P.range="all";
+  var ws=shuffle(wordsFor(rangeDays())).slice(0,10), ids=[];
+  rangeDays().forEach(function(d){QS[d].q.forEach(function(_,i){ids.push([d,i]);});});
+  ids=shuffle(ids).slice(0,10);
+  var qs=shuffle(ws.map(vq).concat(ids.map(function(x){return gq(x[0],x[1]);})));
+  P.range=old;
+  runQuiz(stage(),qs,{title:"綜合測驗",again:startMix,onDone:function(p){
+    extra.mix.push({d:fmt(new Date()),p:p});extra.scores["mix:"+P.day+":"+P.range]=Math.max(extra.scores["mix:"+P.day+":"+P.range]||0,p);save();renderHub();tickFor("mix");
+    $("stage").insertAdjacentHTML("beforeend",'<p class="mono" style="margin-top:14px">歷次綜合測驗：'+extra.mix.map(function(m){return m.d+' '+m.p+'%';}).join('　')+'</p>');
+  }});
+}
+
+function norm(w){return w.toLowerCase().replace(/[\u2019]/g,"'").replace(/[^a-z0-9']/g,"");}
+function align(ref,ans){
+  var a=ref.split(/\s+/).filter(Boolean), A=a.map(norm);
+  var B=ans.replace(/[-\u2013]/g," ").split(/\s+/).map(norm).filter(Boolean);
+  var m=A.length,n=B.length,dp=[],i,j;
+  for(i=0;i<=m;i++){dp.push([]);for(j=0;j<=n;j++)dp[i].push(0);}
+  for(i=1;i<=m;i++)for(j=1;j<=n;j++)dp[i][j]=A[i-1]===B[j-1]?dp[i-1][j-1]+1:Math.max(dp[i-1][j],dp[i][j-1]);
+  var hit=[];for(i=0;i<m;i++)hit.push(false);
+  i=m;j=n;
+  while(i>0&&j>0){if(A[i-1]===B[j-1]){hit[i-1]=true;i--;j--;}else if(dp[i-1][j]>=dp[i][j-1])i--;else j--;}
+  return {words:a,hit:hit,score:Math.round(dp[m][n]/m*100)};
+}
+function startDict(){
+  var all=[];rangeDays().forEach(function(d){QS[d].s.forEach(function(s){all.push(s);});});
+  var list=(P.range==="day"?all:shuffle(all)).slice(0,[3,5,8][limit()-1]), i=0, scores=[], box=stage();
+  function step(){
+    if(i>=list.length){
+      var avg=Math.round(scores.reduce(function(a,b){return a+b;},0)/scores.length);
+      box.innerHTML='<div class="qhead"><b>聽寫跟讀</b><span class="mono">完成</span></div><div class="score">'+avg+'%</div><p>平均正確率。聽寫錯的字，可以加進自己的單字本多看幾次。</p><div class="row"><button type="button" class="btn" id="again">再做一次</button></div>';
+      $("again").onclick=startDict; recordBest("dict",avg); tickFor("dict"); return;
+    }
+    var s=list[i], h='<div class="qhead"><b>聽寫跟讀</b><span class="mono">'+(i+1)+' / '+list.length+'</span></div><div class="qbar"><i style="width:'+Math.round(i/list.length*100)+'%"></i></div>';
+    if(TTS){
+      h+='<p class="qprompt">聽句子，把你聽到的打在下面。</p><div class="row" style="margin-top:0"><button type="button" class="btn" id="p1">播放</button><button type="button" class="btn ghost" id="p2">慢速播放</button></div>';
+    }else{
+      h+='<p class="qprompt">照著這個句子抄寫一次。</p><div class="big" style="font-size:24px;font-family:var(--font-body)">'+esc(s[0])+'</div>';
+    }
+    h+='<div style="margin-top:14px"><textarea id="ans" aria-label="你的答案" placeholder="在這裡輸入句子"></textarea></div><div class="row"><button type="button" class="btn" id="ck">檢查</button></div><div id="res"></div>';
+    box.innerHTML=h;
+    if(TTS){$("p1").onclick=function(){say(s[0],0.9);};$("p2").onclick=function(){say(s[0],0.55);};setTimeout(function(){say(s[0],0.9);},150);}
+    $("ck").onclick=function(){
+      var r=align(s[0],$("ans").value||""); scores.push(r.score);
+      var d=r.words.map(function(w,k){return '<span class="'+(r.hit[k]?'h':'m')+'">'+esc(w)+'</span>';}).join(' ');
+      $("res").innerHTML='<div class="diff">'+d+'</div><p class="mono">'+esc(s[1])+'　正確率 '+r.score+'%（綠色是對的字，紅色是漏掉或寫錯的字）</p><p>現在大聲跟著唸 3 遍，再按下一句。</p><div class="row">'+(TTS?'<button type="button" class="btn ghost" id="sh">再聽一次</button>':'')+'<button type="button" class="btn" id="nx">'+(i+1>=list.length?'看結果':'下一句')+'</button></div>';
+      $("ck").disabled=true;
+      if(TTS)$("sh").onclick=function(){say(s[0],0.8);};
+      $("nx").onclick=function(){i++;step();};
+    };
+  }
+  step();
+}
+
+function startWrite(){
+  var d=P.day, w=WD[d], box=stage(), txt=extra.writing[d]||"";
+  var h='<div class="qhead"><b>書寫練習</b><span class="mono">第 '+d+' 天</span></div>';
+  h+='<p class="qprompt">'+esc(w.w)+'</p>';
+  h+='<div class="ref"><b>今天可以參考的句子</b>'+QS[d].s.map(function(s){return '<div>'+esc(s[0])+'　<span class="mono">'+esc(s[1])+'</span></div>';}).join('')+'</div>';
+  h+='<textarea id="wt" aria-label="你的句子" placeholder="每個句子寫完用句號或問號結尾">'+esc(txt)+'</textarea>';
+  h+='<div class="row"><button type="button" class="btn" id="wc">檢查</button><button type="button" class="btn ghost" id="wd" disabled>完成並打勾</button></div><div id="wr"></div>';
+  box.innerHTML=h;
+  $("wc").onclick=function(){
+    var t=$("wt").value; extra.writing[d]=t; save();
+    var sents=(t.match(/[^.!?]+[.!?]*/g)||[]).map(function(x){return x.trim();}).filter(function(x){return x.length>1;});
+    var need=Math.min(5,Math.max(3,d===1?3:5));
+    var caps=sents.filter(function(x){return /^[A-Z]/.test(x);}).length;
+    var ends=sents.filter(function(x){return /[.!?]$/.test(x);}).length;
+    var lower=/(^|[^A-Za-z'])i([^A-Za-z']|$)/.test(t);
+    var used=[];w.v.forEach(function(x){x[0].split(" – ").forEach(function(p){try{if(new RegExp("\\b"+p.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"\\b","i").test(t)&&used.indexOf(x[0])<0)used.push(x[0]);}catch(e){}});});
+    var items=[
+      [sents.length>=need,"句子數量："+sents.length+" 句（目標至少 "+need+" 句）"],
+      [sents.length>0&&caps===sents.length,"每個句子開頭大寫（"+caps+" / "+sents.length+"）"],
+      [sents.length>0&&ends===sents.length,"每個句子有句號或問號結尾（"+ends+" / "+sents.length+"）"],
+      [!lower,"單獨的 I 要大寫"+(lower?"，有地方寫成小寫 i":"")],
+      [used.length>=2,"用到今天的單字："+(used.length?used.join("、"):"還沒有")+"（目標至少 2 個）"]
+    ];
+    var ok=items.every(function(x){return x[0];});
+    $("wr").innerHTML='<ul class="checks">'+items.map(function(x){return '<li class="'+(x[0]?'ok':'')+'">'+esc(x[1])+'</li>';}).join('')+'</ul><p>'+(ok?'全部通過。大聲唸 3 遍，再按完成並打勾。':'修改後再按一次檢查。這個檢查只看格式和用字，句子對不對可以和上面的參考句比較。')+'</p>';
+    $("wd").disabled=!ok;
+  };
+  $("wd").onclick=function(){tickFor("write");$("wd").textContent="已完成";$("wd").disabled=true;};
+}
+
+function startDiag(){
+  var qs=DIAG.map(function(_,i){return dq(i);});
+  runQuiz(stage(),qs,{title:"入門診斷",again:startDiag,onDone:function(pct,results){
+    var cats={};results.forEach(function(r){cats[r.tag]=cats[r.tag]||[0,0];cats[r.tag][1]++;if(r.ok)cats[r.tag][0]++;});
+    var att={d:fmt(new Date()),p:pct,c:cats}; extra.diag.push(att);
+    state[extra.diag.length===1?"0-1":"27-0"]=1; save(); renderHub(); renderSched();
+    var h='<div class="ref" style="margin-top:18px"><b>各類型答對題數</b>';
+    Object.keys(cats).forEach(function(k){h+='<div>'+esc(k)+'：'+cats[k][0]+' / '+cats[k][1]+'</div>';});
+    h+='</div>';
+    if(extra.diag.length>1){
+      var prev=extra.diag[extra.diag.length-2], diff=pct-prev.p;
+      h+='<p>和上一次（'+esc(prev.d)+'，'+prev.p+'%）相比：'+(diff>0?'進步了 '+diff+' 個百分點。':(diff<0?'退步了 '+(-diff)+' 個百分點，回頭看錯題本找原因。':'分數一樣。'))+'</p>';
+    }
+    h+='<p class="mono">歷次入門診斷：'+extra.diag.map(function(a){return esc(a.d)+' '+a.p+'%';}).join('　')+'</p><p style="color:var(--muted);font-size:14px">這是自我檢測，不是官方題，分數不能直接換算成多益分數。答錯最多的類型，就是下個月優先補強的地方。</p>';
+    stage().insertAdjacentHTML("beforeend",h);
+  }});
+}
+
+/* ---------- practice hub ---------- */
+var ACTS=[
+  {k:"cards",n:"單字卡",d:function(){return "翻卡記單字";},run:startCards},
+  {k:"vq",n:"單字測驗",d:function(){return "選擇題，中英互考";},run:startVQ},
+  {k:"gq",n:"文法練習",d:function(){return "選擇題，附解釋";},run:startGQ},
+  {k:"dict",n:"聽寫跟讀",d:function(){return TTS?"聽句子，打出來，再跟讀":"看句子抄寫，再大聲唸";},run:startDict},
+  {k:"mix",n:"綜合測驗",d:function(){return "單字加文法，累積範圍";},run:startMix},
+  {k:"diag",n:"入門診斷",d:function(){return "20 題，聽力 10、閱讀 10，第 1 天和月底各做一次";},run:startDiag}
+];
+function renderHub(){
+  var h='';
+  ACTS.forEach(function(a){
+    if(a.only&&!a.only())return;
+    var key=a.k==="mix"?"mix:"+P.day+":"+P.range:bestKey(a.k), b=extra.scores[key], tail='';
+    if(a.k==="diag"){tail=extra.diag.length?'<span class="best">最近 '+extra.diag[extra.diag.length-1].p+'%（做過 '+extra.diag.length+' 次）</span>':'';}
+    else if(b!==undefined){tail='<span class="best">最高 '+b+'%</span>';}
+    h+='<button type="button" class="tile" data-a="'+a.k+'" aria-pressed="'+(curAct===a.k?'true':'false')+'"><b>'+a.n+'</b><span>'+a.d()+'</span>'+tail+'</button>';
+  });
+  $("hub").innerHTML=h;
+  Array.prototype.forEach.call($("hub").querySelectorAll(".tile"),function(t){
+    t.onclick=function(){curAct=t.getAttribute("data-a");ACTS.filter(function(a){return a.k===curAct;})[0].run();renderHub();$("stage").scrollIntoView({behavior:"smooth",block:"start"});};
+  });
+}
+function renderRanges(){
+  var opts=[["day","當天"],["week","本週"],["all","到目前為止"]];
+  if(!isWk(P.day)) opts=opts.slice(1);
+  $("pranges").innerHTML=opts.map(function(o){return '<button type="button" class="chip" data-r="'+o[0]+'" aria-pressed="'+(P.range===o[0]?'true':'false')+'">'+o[1]+'</button>';}).join('');
+  Array.prototype.forEach.call($("pranges").querySelectorAll(".chip"),function(c){c.onclick=function(){P.range=c.getAttribute("data-r");curAct=null;$("stage").innerHTML='<p class="hint">選一個練習開始。</p>';renderRanges();renderHub();};});
+}
+function renderPractice(){
+  var s=$("pday"); if(!s.options.length){
+    DAYS.forEach(function(d){var o=document.createElement("option");o.value=d.i+1;o.textContent="第 "+(d.i+1)+" 天　"+fmt(d.date)+"　"+d.t;s.appendChild(o);});
+    s.onchange=function(){setPractice(+s.value);curAct=null;$("stage").innerHTML='<p class="hint">選一個練習開始。</p>';renderRanges();renderHub();};
+  }
+  s.value=P.day; $("ttsnote").hidden=TTS; renderRanges(); renderHub();
+}
+
+/* ---------- wrong notebook ---------- */
+function updWrong(){$("wcount").textContent=Object.keys(extra.wrong).length;}
+function renderWrong(){
+  var ids=Object.keys(extra.wrong), h='';
+  $("wsum").textContent=ids.length?"目前有 "+ids.length+" 題":"";
+  $("redo").disabled=!ids.length;
+  if(!ids.length){$("wstage").innerHTML='<p class="hint" style="color:var(--muted)">錯題本是空的。做練習時答錯的題目會自動收進來，之後答對就會移除。</p>';return;}
+  h='<ul class="wlist">';
+  ids.forEach(function(id){
+    var q=qFromId(id); if(!q)return;
+    h+='<li>'+(q.ctx?'<div class="a">'+esc(q.ctx)+'</div>':'')+'<div class="q">'+esc(q.prompt)+'</div><div class="a">答案：'+esc(q.opts[q.ans])+'　'+esc(q.exp)+(q.script?'　原文：'+esc(q.script):'')+'</div></li>';
+  });
+  $("wstage").innerHTML=h+'</ul>';
+}
+$("redo").onclick=function(){
+  var ids=shuffle(Object.keys(extra.wrong)).slice(0,10), qs=ids.map(qFromId).filter(Boolean);
+  if(!qs.length)return;
+  $("wstage").innerHTML='<div class="stage" id="wq"></div>';
+  runQuiz($("wq"),qs,{title:"重做錯題",again:function(){$("redo").onclick();},onDone:function(){updWrong();$("wsum").textContent="目前有 "+Object.keys(extra.wrong).length+" 題";}});
+};
+
+/* ---------- schedule ---------- */
+var now=new Date(), todayIdx=-1;
+DAYS.forEach(function(d){if(d.date.getFullYear()===now.getFullYear()&&d.date.getMonth()===now.getMonth()&&d.date.getDate()===now.getDate())todayIdx=d.i;});
+var cur=todayIdx>=0?DAYS[todayIdx].week:0;
+var AUTO={wk:[0,1,2,"L"],sat:[0,1,2,"L"],sun:[0],fin:[0]};
+function autoBlocks(d){return d.i===27?AUTO.fin:(AUTO[d.type]||[]);}
+function dayProg(d){var need=autoBlocks(d),n=0;need.forEach(function(b){if(state[d.i+"-"+b])n++;});return {n:n,t:need.length};}
+function dayDone(d){var p=dayProg(d);return p.t>0&&p.n===p.t;}
+var SMILE='<svg class="smile" viewBox="0 0 32 32" role="img" aria-label="已完成"><circle cx="16" cy="16" r="14" fill="#ffd21f" stroke="#b8860b" stroke-width="1.5"/><circle cx="11" cy="13" r="2" fill="#4a3300"/><circle cx="21" cy="13" r="2" fill="#4a3300"/><path d="M9 19 Q16 27 23 19" stroke="#4a3300" stroke-width="2" fill="none" stroke-linecap="round"/></svg>';
+var calY=START.getFullYear(), calM=START.getMonth();
+(function(){var t=new Date();var a=START.getFullYear()*12+START.getMonth(), z=DAYS[DAYS.length-1].date.getFullYear()*12+DAYS[DAYS.length-1].date.getMonth(), c=t.getFullYear()*12+t.getMonth();
+  if(c>=a&&c<=z){calY=t.getFullYear();calM=t.getMonth();}})();
+function renderSched(){
+  var first=new Date(calY,calM,1), off=(first.getDay()+6)%7, dim=new Date(calY,calM+1,0).getDate(), h='', k, dd;
+  for(k=0;k<off;k++) h+='<div class="day blank"></div>';
+  for(dd=1;dd<=dim;dd++){
+    var dt=new Date(calY,calM,dd), idx=Math.round((dt-START)/86400000);
+    if(idx<0||idx>=DAYS.length){h+='<div class="day off"><span class="dm">'+dd+'</span></div>';continue;}
+    var d=DAYS[idx], p=dayProg(d), done=dayDone(d), isToday=idx===todayIdx;
+    h+='<button type="button" class="day'+(done?' done':'')+(isToday?' today':'')+'" data-go="'+(idx+1)+'" aria-label="'+(calM+1)+'月'+dd+'日'+(done?'，已完成':'，尚未完成')+'"><span class="dm">'+dd+(isToday?'<span class="tdl"> 今天</span>':'')+'</span><span class="mk">'+(done?SMILE:(p.n>0?p.n+'/'+p.t:''))+'</span></button>';
+  }
+  $("cal").innerHTML=h;
+  $("caltitle").textContent=calY+" 年 "+(calM+1)+" 月";
+  var lo=START.getFullYear()*12+START.getMonth(), L=DAYS[DAYS.length-1].date, hi=L.getFullYear()*12+L.getMonth(), cur2=calY*12+calM;
+  $("calprev").disabled=cur2<=lo; $("calnext").disabled=cur2>=hi;
+  Array.prototype.forEach.call($("cal").querySelectorAll("[data-go]"),function(b){
+    b.onclick=function(){setPractice(+b.getAttribute("data-go"));curAct=null;$("stage").innerHTML='<p class="hint">選一個練習開始。</p>';showView("prac");};
+  });
+  var doneDays=DAYS.filter(dayDone).length, pct=Math.round(doneDays/DAYS.length*100);
+  $("pct").textContent=pct+"%";$("cnt").textContent="（"+doneDays+" / "+DAYS.length+" 天）";$("barfill").style.width=pct+"%";
+}
+$("calprev").onclick=function(){calM--;if(calM<0){calM=11;calY--;}renderSched();};
+$("calnext").onclick=function(){calM++;if(calM>11){calM=0;calY++;}renderSched();};
+
+/* ---------- views ---------- */
+function showView(v){
+  ["sched","prac","lib","roots","wrong"].forEach(function(x){$("v-"+x).hidden=(x!==v);});
+  Array.prototype.forEach.call($("nav").querySelectorAll(".nav"),function(b){b.setAttribute("aria-selected",b.getAttribute("data-v")===v?"true":"false");});
+  if(v==="prac")renderPractice();
+  if(v==="lib"&&typeof renderLib==="function")renderLib();
+  if(v==="roots"&&typeof renderRoots==="function")renderRoots();
+  if(v==="wrong")renderWrong();
+  if(v==="sched")renderSched();
+}
+Array.prototype.forEach.call($("nav").querySelectorAll(".nav"),function(b){b.onclick=function(){showView(b.getAttribute("data-v"));};});
+
+/* ---------- progress code backup ---------- */
+(function(){
+  function msg(t){$("bkmsg").textContent=t;}
+  $("bkmake").onclick=function(){
+    var raw=""; try{raw=localStorage.getItem(KEY)||"";}catch(e){}
+    if(!raw){msg("目前還沒有進度可以備份。");return;}
+    $("bkbox").value="ENG1-"+btoa(unescape(encodeURIComponent(raw)));
+    msg("已產生。請按「複製」，貼到備忘錄或寄給自己保存。");
+  };
+  $("bkcopy").onclick=function(){
+    var b=$("bkbox"); if(!b.value){msg("請先按「產生進度碼」。");return;}
+    b.select();
+    try{ if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(b.value).then(function(){msg("已複製。");},function(){document.execCommand("copy");msg("已複製。");});} else {document.execCommand("copy");msg("已複製。");} }catch(e){msg("無法自動複製，請手動選取全部文字複製。");}
+  };
+  $("bkload").onclick=function(){
+    var v=$("bkbox").value.trim();
+    if(v.indexOf("ENG1-")!==0){msg("這不是正確的進度碼，請確認有完整貼上。");return;}
+    var o; try{o=JSON.parse(decodeURIComponent(escape(atob(v.slice(5)))));}catch(e){msg("進度碼無法讀取，請確認有完整貼上。");return;}
+    if(!o||typeof o!=="object"||!o.state){msg("進度碼內容不完整。");return;}
+    if(!$("bkload").getAttribute("data-arm")){$("bkload").setAttribute("data-arm","1");$("bkload").textContent="再按一次確認還原";msg("還原會取代這個瀏覽器目前的進度。確定要還原，請再按一次按鈕。");return;}
+    try{localStorage.setItem(KEY,JSON.stringify(o));msg("已還原，正在重新載入。");setTimeout(function(){location.reload();},400);}catch(e){msg("這個瀏覽器無法儲存進度，還原失敗。");}
+  };
+})();
+
+setPractice(todayIdx>=0?todayIdx+1:1);
+updWrong();
+showView("sched");
+</script>
+<script>
+/* ext.js: 擴充字庫（搭配詞）與字根字首站，接在「英文第一個月練習站」後面載入。
+   依賴主程式的全域函式：$ esc shuffle runQuiz extra save updWrong TTS say */
+var EXT_RAW=`#基礎動詞
+accept;v.;接受;accept an offer|接受提議;accept responsibility|承擔責任;She accepted the job offer.
+achieve;v.;達成;achieve a goal|達成目標;achieve success|獲得成功;We achieved our sales goal.
+allow;v.;允許;allow access|允許存取;allow time|預留時間;Please allow two days for delivery.
+announce;v.;宣布;announce a plan|宣布計畫;announce results|公布結果;The company announced a new plan.
+apply;v.;申請；應用;apply for a job|應徵工作;apply a rule|套用規則;He applied for a new position.
+arrange;v.;安排;arrange a meeting|安排會議;arrange transportation|安排交通;I will arrange a meeting for Friday.
+attend;v.;出席;attend a meeting|出席會議;attend a seminar|參加研討會;Over fifty people attended the seminar.
+avoid;v.;避免;avoid delay|避免延誤;avoid mistakes|避免錯誤;Check twice to avoid mistakes.
+belong;v.;屬於;belong to a team|屬於團隊;belong here|屬於這裡;This tool belongs to the lab.
+borrow;v.;借入;borrow money|借錢;borrow a book|借書;Can I borrow your pen?
+cancel;v.;取消;cancel a reservation|取消訂位;cancel an order|取消訂單;They canceled the flight.
+change;v.;改變;change plans|改變計畫;change the schedule|更改時程;We changed the schedule.
+check;v.;檢查;check the status|查看狀態;check in|報到;Please check the status online.
+choose;v.;選擇;choose a color|選顏色;choose carefully|謹慎選擇;Choose one of the options.
+collect;v.;收集;collect data|蒐集資料;collect payment|收款;We collect data every hour.
+complete;v.;完成;complete a form|填完表格;complete a project|完成專案;Please complete the form.
+confirm;v.;確認;confirm a reservation|確認訂位;confirm receipt|確認收到;Please confirm receipt of this email.
+consider;v.;考慮;consider an option|考慮選項;consider carefully|仔細考慮;We are considering a new supplier.
+continue;v.;繼續;continue working|繼續工作;continue to grow|持續成長;Sales continue to grow.
+contact;v.;聯絡;contact a customer|聯絡客戶;stay in contact|保持聯繫;Contact me by email.
+decide;v.;決定;decide on a date|決定日期;decide to leave|決定離開;We decided on a date.
+deliver;v.;遞送;deliver a package|遞送包裹;deliver on time|準時交付;The goods were delivered on time.
+describe;v.;描述;describe a problem|描述問題;describe in detail|詳細描述;Please describe the problem.
+develop;v.;開發；發展;develop a product|開發產品;develop skills|培養技能;They develop new software.
+discuss;v.;討論;discuss a plan|討論計畫;discuss an issue|討論議題;We will discuss the plan tomorrow.
+#基礎名詞
+information;n.;資訊;provide information|提供資訊;further information|進一步資訊;Further information is online.
+experience;n.;經驗;work experience|工作經驗;gain experience|累積經驗;She has work experience.
+opportunity;n.;機會;job opportunity|工作機會;take an opportunity|把握機會;Take this opportunity.
+problem;n.;問題;solve a problem|解決問題;serious problem|嚴重問題;We solved the problem.
+solution;n.;解決方案;find a solution|找出解決方案;practical solution|實用解法;We found a solution.
+system;n.;系統;computer system|電腦系統;system error|系統錯誤;The system is down.
+service;n.;服務;customer service|客戶服務;service fee|服務費;A service fee applies.
+process;n.;流程；處理;production process|生產流程;process an order|處理訂單;We process orders daily.
+product;n.;產品;new product|新產品;product line|產品線;It is our best product.
+company;n.;公司;company policy|公司政策;a large company|大公司;Follow company policy.
+office;n.;辦公室;office hours|營業時間;office supplies|辦公用品;Office hours are nine to five.
+market;n.;市場;market share|市占率;job market|就業市場;Our market share grew.
+event;n.;活動;special event|特別活動;attend an event|參加活動;Attend the event.
+member;n.;成員;team member|團隊成員;become a member|成為會員;She is a team member.
+group;n.;團體;group discussion|小組討論;in a group|成群;We had a group discussion.
+plan;n.;計畫;make a plan|擬定計畫;plan ahead|提前規劃;Plan ahead.
+goal;n.;目標;set a goal|設定目標;reach a goal|達成目標;We reached our goal.
+rule;n.;規則;follow the rules|遵守規則;break a rule|違反規定;Follow the rules.
+issue;n.;議題；問題;raise an issue|提出議題;technical issue|技術問題;A technical issue occurred.
+effort;n.;努力;make an effort|努力;great effort|極大努力;Make an effort.
+offer;n.;提議；報價;job offer|工作邀約;special offer|特價優惠;She got a job offer.
+order;n.;訂單;place an order|下訂單;in order|按順序;We placed an order.
+advice;n.;建議;ask for advice|徵求建議;give advice|給建議;Ask for advice.
+benefit;n.;好處；福利;health benefits|健康福利;benefit from|受益於;We benefit from it.
+knowledge;n.;知識;basic knowledge|基礎知識;share knowledge|分享知識;Share your knowledge.
+#生活與旅遊
+reservation;n.;訂位；預約;make a reservation|訂位;cancel a reservation|取消訂位;I made a reservation.
+flight;n.;航班;catch a flight|趕上班機;direct flight|直飛航班;Our flight leaves at noon.
+ticket;n.;票;buy a ticket|買票;one-way ticket|單程票;She bought a one-way ticket.
+luggage;n.;行李;check luggage|託運行李;carry-on luggage|隨身行李;Check your luggage here.
+passenger;n.;乘客;passenger seat|乘客座位;train passenger|火車乘客;Passengers must show tickets.
+departure;n.;出發;departure time|出發時間;departure gate|登機門;The departure time changed.
+arrival;n.;抵達;arrival time|抵達時間;upon arrival|抵達時;Call me upon arrival.
+destination;n.;目的地;reach a destination|抵達目的地;tourist destination|旅遊景點;We reached our destination.
+delay;n.;延誤;flight delay|班機延誤;without delay|立即;The delay lasted an hour.
+itinerary;n.;行程;travel itinerary|旅遊行程;plan an itinerary|規劃行程;Here is your itinerary.
+accommodation;n.;住宿;book accommodation|訂住宿;cheap accommodation|廉價住宿;Accommodation is included.
+rent;v.;租;rent a car|租車;monthly rent|月租;We rent a car.
+insurance;n.;保險;health insurance|健康保險;insurance policy|保單;Do you have insurance?
+traffic;n.;交通;heavy traffic|大塞車;traffic jam|塞車;Heavy traffic delayed us.
+appointment;n.;預約;make an appointment|預約;cancel an appointment|取消預約;I made an appointment.
+pharmacy;n.;藥局;go to the pharmacy|去藥局;pharmacy staff|藥局人員;Go to the pharmacy.
+cashier;n.;收銀員;ask the cashier|問收銀員;pay the cashier|付款給收銀員;Pay the cashier.
+exhibit;n.;展覽；展品;visit an exhibit|參觀展覽;new exhibit|新展品;We visited the exhibit.
+neighbor;n.;鄰居;next-door neighbor|隔壁鄰居;friendly neighbor|友善鄰居;My neighbor is friendly.
+neighborhood;n.;社區；附近;in the neighborhood|在附近;quiet neighborhood|安靜社區;It is a quiet neighborhood.
+weather;n.;天氣;weather forecast|天氣預報;bad weather|壞天氣;The weather is bad.
+temperature;n.;溫度;high temperature|高溫;room temperature|室溫;Keep it at room temperature.
+quality;n.;品質;high quality|高品質;quality control|品質管制;We focus on quality.
+price;n.;價格;reasonable price|合理價格;price list|價目表;The price is reasonable.
+payment;n.;付款;make a payment|付款;payment method|付款方式;Choose a payment method.
+#職場名詞
+schedule;n.;時程;on schedule|按時程;behind schedule|落後進度;The project is behind schedule.
+deadline;n.;截止期限;meet a deadline|趕上期限;extend a deadline|延長期限;We must meet the deadline.
+budget;n.;預算;within budget|在預算內;cut the budget|削減預算;The project stayed within budget.
+customer;n.;顧客;loyal customer|忠實顧客;new customer|新顧客;Every customer received a gift.
+employee;n.;員工;new employee|新進員工;employee benefits|員工福利;Every employee receives a badge.
+department;n.;部門;sales department|業務部;head of the department|部門主管;She works in the sales department.
+document;n.;文件;submit a document|提交文件;sign a document|簽署文件;Please submit the document today.
+report;n.;報告;write a report|寫報告;annual report|年度報告;He wrote a short report.
+invoice;n.;發票；請款單;issue an invoice|開立發票;pay an invoice|支付帳單;We issued an invoice yesterday.
+contract;n.;合約;sign a contract|簽約;renew a contract|續約;They signed a two-year contract.
+supplier;n.;供應商;reliable supplier|可靠供應商;change suppliers|更換供應商;We changed suppliers last year.
+shipment;n.;出貨；貨物;delay a shipment|延遲出貨;track a shipment|追蹤貨件;The shipment arrived late.
+warranty;n.;保固;under warranty|保固期內;extend a warranty|延長保固;The device is still under warranty.
+discount;n.;折扣;give a discount|給折扣;a 10% discount|九折;We offer a 10% discount.
+refund;n.;退款;request a refund|要求退款;full refund|全額退款;You can get a full refund.
+receipt;n.;收據;keep the receipt|保留收據;issue a receipt|開立收據;Keep the receipt for returns.
+agenda;n.;議程;set the agenda|設定議程;on the agenda|列入議程;It is on today's agenda.
+colleague;n.;同事;a former colleague|前同事;ask a colleague|請教同事;I asked a colleague for help.
+client;n.;客戶;meet a client|會見客戶;major client|大客戶;We met a major client.
+position;n.;職位；位置;fill a position|補職缺;apply for a position|應徵職位;We need to fill the position.
+salary;n.;薪水;negotiate a salary|談薪水;monthly salary|月薪;She negotiated her salary.
+resume;n.;履歷;send a resume|寄履歷;update a resume|更新履歷;Please send your resume.
+interview;n.;面試;job interview|求職面試;schedule an interview|安排面試;The interview starts at nine.
+training;n.;訓練;attend training|參加訓練;on-the-job training|在職訓練;New staff attend training.
+#職場動詞
+require;v.;需要；要求;require approval|需要核准;be required to|被要求;Approval is required.
+provide;v.;提供;provide support|提供支援;provide information|提供資訊;We provide support.
+prepare;v.;準備;prepare a report|準備報告;prepare for a meeting|為會議做準備;Prepare for the meeting.
+review;v.;審查;review a document|審閱文件;review the results|檢討結果;Please review the document.
+submit;v.;提交;submit a report|提交報告;submit an application|提交申請;Submit the report today.
+approve;v.;核准;approve a request|核准申請;approve a budget|核准預算;The manager approved it.
+reject;v.;拒絕;reject an offer|拒絕提議;reject a proposal|否決提案;They rejected the proposal.
+improve;v.;改善;improve quality|提升品質;improve efficiency|提升效率;We improved efficiency.
+increase;v.;增加;increase sales|增加銷售;increase the price|漲價;Sales increased sharply.
+decrease;v.;減少;decrease costs|降低成本;decrease slightly|小幅下降;Costs decreased slightly.
+reduce;v.;減少;reduce waste|減少浪費;reduce costs|降低成本;We reduced waste.
+include;v.;包含;include tax|含稅;include a fee|包含費用;The price includes tax.
+involve;v.;涉及;involve risk|涉及風險;be involved in|參與;He is involved in the project.
+respond;v.;回應;respond to a request|回應請求;respond quickly|快速回覆;Respond to the request quickly.
+recommend;v.;推薦;recommend a product|推薦產品;highly recommend|強力推薦;I highly recommend it.
+suggest;v.;建議;suggest a change|建議更改;suggest an idea|提出想法;I suggest a change.
+propose;v.;提議;propose a plan|提出計畫;propose a solution|提出解決方案;She proposed a solution.
+negotiate;v.;協商;negotiate a price|協商價格;negotiate a contract|協商合約;We negotiated the price.
+estimate;v.;估計;estimate the cost|估計成本;estimate the time|估計時間;Estimate the cost first.
+expect;v.;預期;expect a delay|預期延誤;expect an answer|期待答覆;We expect a delay.
+handle;v.;處理;handle a complaint|處理客訴;handle with care|小心處理;She handles complaints.
+manage;v.;管理;manage a team|管理團隊;manage time|管理時間;He manages a team.
+purchase;v.;購買;purchase a license|購買授權;purchase equipment|採購設備;We purchased new equipment.
+release;v.;發布;release a product|發布產品;release a statement|發布聲明;They released a new product.
+update;v.;更新;update software|更新軟體;update a record|更新紀錄;Please update the software.
+assign;v.;指派;assign a task|指派任務;be assigned to|被分派到;He was assigned a task.
+distribute;v.;分發;distribute materials|分發資料;distribute evenly|平均分配;Distribute the materials.
+participate;v.;參與;participate in a meeting|參與會議;actively participate|積極參與;Please participate actively.
+#形容詞與副詞
+available;adj.;可取得的；有空的;be available|有空;readily available|容易取得;Are you available tomorrow?
+necessary;adj.;必要的;if necessary|必要時;absolutely necessary|絕對必要;Call me if necessary.
+responsible;adj.;負責的;responsible for|負責…;hold someone responsible|追究責任;He is responsible for quality.
+efficient;adj.;有效率的;efficient use|有效利用;energy efficient|節能的;This is an efficient method.
+accurate;adj.;準確的;accurate data|準確資料;accurate measurement|精準量測;We need accurate data.
+reliable;adj.;可靠的;reliable source|可靠來源;reliable service|可靠服務;This is a reliable machine.
+flexible;adj.;有彈性的;flexible schedule|彈性時程;flexible hours|彈性工時;We offer flexible hours.
+urgent;adj.;緊急的;urgent matter|緊急事項;urgent request|緊急需求;This is an urgent matter.
+suitable;adj.;合適的;suitable candidate|適任人選;suitable for|適合…;He is a suitable candidate.
+previous;adj.;先前的;previous experience|過往經驗;previous meeting|上次會議;She has previous experience.
+current;adj.;目前的;current situation|現況;current version|目前版本;Use the current version.
+recent;adj.;最近的;recent changes|近期變更;recent years|近年;See the recent changes.
+additional;adj.;額外的;additional cost|額外費用;additional information|額外資訊;Is there an additional cost?
+significant;adj.;顯著的;significant increase|顯著成長;significant difference|顯著差異;There was a significant increase.
+temporary;adj.;暫時的;temporary staff|臨時人員;temporary solution|暫時解法;This is a temporary solution.
+approximately;adv.;大約;approximately ten minutes|大約十分鐘;approximately fifty people|約五十人;It takes approximately ten minutes.
+currently;adv.;目前;currently unavailable|目前無法使用;currently working on|正在處理;We are currently working on it.
+immediately;adv.;立即;respond immediately|立即回覆;start immediately|立即開始;Please reply immediately.
+recently;adv.;最近;recently released|最近發布;recently joined|最近加入;He recently joined us.
+frequently;adv.;經常;frequently asked|常被問到;frequently used|常用的;Check the frequently asked questions.
+properly;adv.;適當地;work properly|正常運作;properly installed|正確安裝;The device works properly.
+carefully;adv.;仔細地;read carefully|仔細閱讀;handle carefully|小心處理;Read the manual carefully.
+extremely;adv.;極度;extremely important|極為重要;extremely helpful|非常有幫助;It is extremely important.
+nearly;adv.;幾乎;nearly finished|快完成;nearly double|幾乎加倍;We are nearly finished.
+otherwise;adv.;否則;otherwise noted|另有註明;or otherwise|或其他;Hurry, otherwise you will be late.
+#量測工程
+measure;v.;測量;measure the length|測量長度;measure accurately|精準測量;We measure the length twice.
+calibrate;v.;校正;calibrate a sensor|校正感測器;calibrate regularly|定期校正;Calibrate the sensor regularly.
+tolerance;n.;公差;within tolerance|在公差內;tight tolerance|嚴格公差;The part is within tolerance.
+specification;n.;規格;meet the specification|符合規格;technical specification|技術規格;It meets the specification.
+accuracy;n.;準確度;high accuracy|高準確度;improve accuracy|提升準確度;We improved the accuracy.
+precision;n.;精密度;high precision|高精密度;precision tool|精密工具;This is a precision tool.
+sensor;n.;感測器;install a sensor|安裝感測器;temperature sensor|溫度感測器;Install a temperature sensor.
+signal;n.;訊號;weak signal|微弱訊號;send a signal|發送訊號;The signal is weak.
+sample;n.;樣品;take a sample|取樣;test sample|測試樣品;Take a sample for testing.
+inspect;v.;檢驗;inspect a product|檢驗產品;inspect carefully|仔細檢查;Inspect each product.
+defect;n.;缺陷;find a defect|發現缺陷;manufacturing defect|製造瑕疵;We found a defect.
+test;n.;測試;run a test|執行測試;pass a test|通過測試;The unit passed the test.
+result;n.;結果;test result|測試結果;as a result|因此;The test result is good.
+error;n.;錯誤;make an error|犯錯;error message|錯誤訊息;An error message appeared.
+adjust;v.;調整;adjust the setting|調整設定;adjust slightly|微調;Adjust the setting slightly.
+install;v.;安裝;install software|安裝軟體;install equipment|安裝設備;Install the software first.
+replace;v.;更換;replace a part|更換零件;replace the battery|更換電池;Replace the old part.
+maintain;v.;維護;maintain equipment|維護設備;maintain quality|維持品質;We maintain the equipment monthly.
+verify;v.;驗證;verify the data|驗證資料;verify the result|驗證結果;Verify the data first.
+analyze;v.;分析;analyze data|分析資料;analyze the cause|分析原因;We analyze the data weekly.
+detect;v.;偵測;detect an error|偵測錯誤;detect a change|偵測變化;The sensor detects changes.
+compare;v.;比較;compare results|比較結果;compare the two|比較兩者;Compare the two results.
+record;v.;記錄;record data|記錄資料;record the time|記錄時間;Record the data daily.
+range;n.;範圍;measurement range|量測範圍;within range|在範圍內;The value is within range.
+limit;n.;限制;upper limit|上限;speed limit|速限;Do not exceed the upper limit.
+standard;n.;標準;meet the standard|符合標準;quality standard|品質標準;It meets the quality standard.
+equipment;n.;設備;lab equipment|實驗室設備;test equipment|測試設備;The test equipment is new.
+requirement;n.;要求；需求;meet a requirement|滿足要求;customer requirement|客戶要求;We meet every requirement.
+procedure;n.;程序;follow a procedure|遵循程序;standard procedure|標準程序;Follow the procedure.
+revision;n.;修訂版;latest revision|最新修訂版;revision history|修訂紀錄;Use the latest revision.
+operate;v.;操作；運轉;operate a machine|操作機器;operate safely|安全操作;Only trained staff operate it.
+#行政與組織
+announcement;n.;公告;make an announcement|發布公告;official announcement|正式公告;The announcement was posted today.
+application;n.;申請；應用程式;submit an application|提交申請;application form|申請表;Please fill out the application form.
+approval;n.;核准;get approval|取得核准;require approval|需要核准;We need approval from the manager.
+assistant;n.;助理;personal assistant|私人助理;assistant manager|副理;Her assistant booked the room.
+candidate;n.;候選人;a strong candidate|優秀人選;interview a candidate|面試應徵者;We interviewed five candidates.
+conference;n.;研討會;attend a conference|參加研討會;conference call|電話會議;The conference starts on Monday.
+director;n.;主管；董事;managing director|總經理;art director|美術指導;The director approved the plan.
+headquarters;n.;總部;company headquarters|公司總部;at headquarters|在總部;Our headquarters is in Chicago.
+instruction;n.;指示；說明;follow the instruction|依照指示;written instruction|書面說明;Follow the instruction carefully.
+manual;n.;手冊;user manual|使用手冊;read the manual|閱讀手冊;Read the manual before use.
+memo;n.;備忘錄;send a memo|發備忘錄;a memo about|關於…的備忘錄;She sent a memo to all staff.
+notice;n.;通知;give notice|提出通知;until further notice|另行通知前;Please give us a week's notice.
+permission;n.;許可;ask for permission|請求許可;written permission|書面許可;You need permission to enter.
+policy;n.;政策;return policy|退貨政策;privacy policy|隱私政策;Check the return policy first.
+presentation;n.;簡報;give a presentation|做簡報;presentation slides|簡報投影片;He gave a short presentation.
+proposal;n.;提案;submit a proposal|提交提案;accept a proposal|接受提案;They accepted our proposal.
+qualification;n.;資格;required qualification|必要資格;professional qualification|專業資格;She has the right qualification.
+reference;n.;參考；推薦人;for reference|供參考;reference number|參考編號;Keep this for future reference.
+regulation;n.;規定;safety regulation|安全規定;government regulation|政府法規;Follow the safety regulation.
+representative;n.;代表；業務員;sales representative|業務代表;customer representative|客服代表;A sales representative called me.
+responsibility;n.;責任;take responsibility|負責;primary responsibility|主要責任;He takes responsibility for the result.
+supervisor;n.;主管;ask your supervisor|詢問你的主管;line supervisor|產線主管;Ask your supervisor first.
+survey;n.;調查;conduct a survey|進行調查;customer survey|客戶調查;We conducted a customer survey.
+task;n.;任務;complete a task|完成任務;assign a task|指派任務;Each task has a deadline.
+workshop;n.;工作坊；工作間;attend a workshop|參加工作坊;hold a workshop|舉辦工作坊;The workshop lasts two hours.
+#商業與財務
+revenue;n.;營收;annual revenue|年營收;increase revenue|提高營收;Revenue grew by ten percent.
+profit;n.;利潤;make a profit|獲利;net profit|淨利;The company made a profit.
+expense;n.;開支;travel expense|差旅費;expense report|費用報告;Submit your expense report today.
+cost;n.;成本；費用;reduce the cost|降低成本;labor cost|人力成本;We must reduce the cost.
+income;n.;收入;monthly income|月收入;income tax|所得稅;His monthly income rose.
+investment;n.;投資;make an investment|進行投資;return on investment|投資報酬;It was a smart investment.
+account;n.;帳戶;open an account|開戶;bank account|銀行帳戶;I opened a new account.
+balance;n.;餘額；平衡;check the balance|查餘額;work-life balance|工作與生活平衡;Check your account balance.
+loan;n.;貸款;apply for a loan|申請貸款;car loan|車貸;He applied for a loan.
+tax;n.;稅;pay tax|繳稅;sales tax|營業稅;Sales tax is extra.
+fee;n.;費用;service fee|服務費;pay a fee|支付費用;There is a small fee.
+charge;n.;收費;extra charge|額外費用;free of charge|免費;There is no extra charge.
+cash;n.;現金;pay in cash|付現;cash only|只收現金;Do you accept cash?
+credit;n.;信用；學分;credit card|信用卡;on credit|賒帳;May I pay by credit card?
+quotation;n.;報價單;request a quotation|索取報價;send a quotation|寄出報價單;Please send a quotation.
+commission;n.;佣金;earn a commission|賺取佣金;commission rate|佣金比率;She earns a commission on sales.
+competitor;n.;競爭對手;main competitor|主要競爭對手;beat a competitor|擊敗對手;Our main competitor lowered prices.
+negotiation;n.;協商;price negotiation|價格協商;enter negotiation|展開協商;The negotiation took two days.
+partnership;n.;合作關係;business partnership|商業夥伴關係;form a partnership|建立合作;They formed a partnership.
+strategy;n.;策略;marketing strategy|行銷策略;develop a strategy|制定策略;We developed a new strategy.
+target;n.;目標;sales target|業績目標;meet the target|達成目標;We met the sales target.
+trend;n.;趨勢;market trend|市場趨勢;current trend|目前趨勢;Follow the market trend.
+demand;n.;需求;high demand|高需求;supply and demand|供需;Demand is high this month.
+supply;n.;供應;supply chain|供應鏈;in short supply|供不應求;Parts are in short supply.
+growth;n.;成長;economic growth|經濟成長;rapid growth|快速成長;The company saw rapid growth.
+#製造與設備
+manufacture;v.;製造;manufacture a product|製造產品;manufacture in bulk|大量製造;They manufacture car parts.
+manufacturer;n.;製造商;contact the manufacturer|聯絡製造商;the manufacturer|原廠;Contact the manufacturer for repair.
+factory;n.;工廠;factory floor|廠區;work in a factory|在工廠工作;He works in a factory.
+assembly;n.;組裝;assembly line|組裝線;final assembly|最終組裝;The assembly line stopped.
+material;n.;材料;raw material|原料;packing material|包材;Raw material costs rose.
+component;n.;零組件;electronic component|電子零件;key component|關鍵零件;This is a key component.
+inventory;n.;庫存;check the inventory|盤點庫存;inventory control|庫存管理;Check the inventory weekly.
+warehouse;n.;倉庫;in the warehouse|在倉庫;warehouse manager|倉庫經理;The goods are in the warehouse.
+packaging;n.;包裝;product packaging|產品包裝;damaged packaging|受損包裝;The packaging was damaged.
+container;n.;容器；貨櫃;shipping container|貨櫃;plastic container|塑膠容器;The container arrived on Monday.
+quantity;n.;數量;a large quantity|大量;order quantity|訂購數量;Enter the order quantity.
+capacity;n.;產能；容量;production capacity|產能;at full capacity|滿載;The line runs at full capacity.
+maintenance;n.;維護;regular maintenance|定期維護;maintenance schedule|維護時程;Regular maintenance prevents failure.
+safety;n.;安全;safety glasses|安全眼鏡;safety check|安全檢查;Wear safety glasses.
+hazard;n.;危險;safety hazard|安全隱患;fire hazard|火災隱患;This is a safety hazard.
+batch;n.;批次;a batch of|一批;batch number|批號;Check the batch number.
+machinery;n.;機械;heavy machinery|重型機械;operate machinery|操作機械;Do not operate machinery alone.
+power;n.;電力；力量;power supply|電源供應;power failure|停電;A power failure stopped the line.
+battery;n.;電池;replace the battery|換電池;battery life|電池壽命;Replace the battery soon.
+device;n.;裝置;electronic device|電子裝置;measuring device|量測裝置;The device turned off.
+cable;n.;纜線;connect a cable|連接纜線;power cable|電源線;Connect the cable first.
+switch;n.;開關;main switch|總開關;press the switch|按下開關;Press the switch twice.
+pressure;n.;壓力;air pressure|氣壓;under pressure|在壓力下;Check the air pressure.
+frequency;n.;頻率;high frequency|高頻;frequency range|頻率範圍;The frequency is stable.
+voltage;n.;電壓;high voltage|高壓;voltage drop|電壓下降;We measured the voltage.
+#量測與軟體工程
+dimension;n.;尺寸；維度;check the dimension|檢查尺寸;overall dimension|外形尺寸;The dimension is off by 0.1 mm.
+surface;n.;表面;flat surface|平面;surface finish|表面處理;The surface is rough.
+angle;n.;角度;right angle|直角;adjust the angle|調整角度;Adjust the angle slightly.
+diameter;n.;直徑;outer diameter|外徑;measure the diameter|量直徑;Measure the outer diameter.
+thickness;n.;厚度;wall thickness|壁厚;uniform thickness|均勻厚度;The thickness is uniform.
+alignment;n.;對準;check the alignment|檢查對準;in alignment|對齊;Check the alignment first.
+deviation;n.;偏差;standard deviation|標準差;small deviation|小偏差;The deviation is small.
+resolution;n.;解析度；解決;high resolution|高解析度;screen resolution|螢幕解析度;The sensor has high resolution.
+repeatability;n.;重複性;good repeatability|良好重複性;test repeatability|測試重複性;The tool shows good repeatability.
+uncertainty;n.;不確定度;measurement uncertainty|量測不確定度;reduce uncertainty|降低不確定性;Report the measurement uncertainty.
+instrument;n.;儀器;measuring instrument|量測儀器;calibrate an instrument|校正儀器;Calibrate the instrument monthly.
+gauge;n.;量規；儀表;pressure gauge|壓力計;read the gauge|讀儀表;Read the gauge twice.
+probe;n.;探針;touch probe|觸發式探頭;replace the probe|更換探針;Replace the probe tip.
+fixture;n.;治具;a custom fixture|客製治具;mount on a fixture|固定在治具上;Mount the part on the fixture.
+coordinate;n.;座標;coordinate system|座標系統;enter a coordinate|輸入座標;Enter the coordinate values.
+software;n.;軟體;software update|軟體更新;new software|新軟體;The software update takes ten minutes.
+algorithm;n.;演算法;a new algorithm|新演算法;improve the algorithm|改進演算法;The algorithm reduces noise.
+parameter;n.;參數;set a parameter|設定參數;key parameter|關鍵參數;Set the parameter before the test.
+threshold;n.;門檻值;set a threshold|設定門檻;exceed the threshold|超過門檻;The value exceeded the threshold.
+noise;n.;雜訊；噪音;background noise|背景雜訊;reduce noise|降低雜訊;We reduced the noise.
+drift;n.;漂移;temperature drift|溫度漂移;zero drift|零點漂移;Check for zero drift.
+baseline;n.;基準線;set a baseline|建立基準;compare to the baseline|與基準比較;Compare it to the baseline.
+validate;v.;驗證確認;validate a method|驗證方法;validate the design|確認設計;We validated the method.
+configure;v.;設定組態;configure a device|設定裝置;configure the settings|設定參數;Configure the device first.
+troubleshoot;v.;排除故障;troubleshoot a problem|排除問題;troubleshoot an error|排查錯誤;Please troubleshoot the problem.
+debug;v.;除錯;debug a program|除錯程式;debug the code|除錯程式碼;Debug the code before release.
+prototype;n.;原型;build a prototype|製作原型;test a prototype|測試原型;We built a prototype last month.
+#生活與休閒
+grocery;n.;雜貨;grocery store|雜貨店;grocery shopping|採買雜貨;I went grocery shopping.
+restaurant;n.;餐廳;a nice restaurant|不錯的餐廳;restaurant manager|餐廳經理;We ate at a nice restaurant.
+menu;n.;菜單;ask for the menu|索取菜單;menu item|菜單品項;Can I see the menu?
+bill;n.;帳單;pay the bill|付帳;electricity bill|電費帳單;Please pay the bill.
+tip;n.;小費；秘訣;leave a tip|留小費;a useful tip|實用秘訣;He left a tip.
+apartment;n.;公寓;rent an apartment|租公寓;apartment building|公寓大樓;We rent an apartment.
+landlord;n.;房東;contact the landlord|聯絡房東;ask the landlord|詢問房東;Contact the landlord about the leak.
+furniture;n.;家具;buy furniture|買家具;office furniture|辦公家具;We bought new furniture.
+clinic;n.;診所;visit a clinic|看診;local clinic|附近診所;She visited a clinic.
+symptom;n.;症狀;common symptom|常見症狀;mild symptom|輕微症狀;A fever is a common symptom.
+medicine;n.;藥;take medicine|吃藥;cold medicine|感冒藥;Take medicine after meals.
+exercise;n.;運動;regular exercise|規律運動;do exercise|做運動;Regular exercise is good for you.
+gym;n.;健身房;go to the gym|去健身房;gym membership|健身房會員;I go to the gym twice a week.
+vacation;n.;假期;take a vacation|休假;on vacation|度假中;She is on vacation.
+weekend;n.;週末;this weekend|這個週末;on the weekend|在週末;What are you doing this weekend?
+holiday;n.;假日;public holiday|國定假日;holiday schedule|假日時程;Monday is a public holiday.
+festival;n.;節慶;music festival|音樂節;attend a festival|參加慶典;We attended a music festival.
+concert;n.;音樂會;attend a concert|參加音樂會;live concert|現場演唱會;We attended a concert.
+museum;n.;博物館;visit a museum|參觀博物館;museum ticket|博物館門票;We visited the museum.
+library;n.;圖書館;public library|公共圖書館;borrow from the library|向圖書館借書;The library closes at nine.
+subscription;n.;訂閱;cancel a subscription|取消訂閱;monthly subscription|月訂閱;Cancel the subscription anytime.
+membership;n.;會員資格;renew a membership|續會員;membership fee|會員費;The membership fee is low.
+passport;n.;護照;renew a passport|換護照;show your passport|出示護照;Please show your passport.
+laundry;n.;洗衣;do the laundry|洗衣服;laundry service|洗衣服務;I did the laundry.
+#進階動詞
+accomplish;v.;完成；達成;accomplish a task|完成任務;accomplish a goal|達成目標;We accomplished the task early.
+acquire;v.;取得;acquire skills|習得技能;acquire a company|收購公司;She acquired new skills.
+adapt;v.;適應;adapt to change|適應變化;adapt quickly|快速適應;We must adapt to change.
+attract;v.;吸引;attract customers|吸引顧客;attract attention|引起注意;The sale attracted customers.
+complain;v.;抱怨；投訴;complain about|抱怨…;complain to the manager|向經理投訴;He complained about the noise.
+conduct;v.;進行;conduct a survey|進行調查;conduct a test|進行測試;We conduct tests daily.
+demonstrate;v.;示範；證明;demonstrate a product|示範產品;demonstrate how to|示範如何;She demonstrated the product.
+determine;v.;判定；決定;determine the cause|判定原因;determine the price|決定價格;Determine the cause first.
+encourage;v.;鼓勵;encourage employees|鼓勵員工;encourage questions|歡迎提問;We encourage questions.
+ensure;v.;確保;ensure quality|確保品質;ensure safety|確保安全;Ensure the door is locked.
+establish;v.;建立;establish a company|創立公司;establish a rule|訂定規則;They established a new branch.
+evaluate;v.;評估;evaluate performance|評估績效;evaluate the risk|評估風險;Evaluate the risk before starting.
+examine;v.;檢查；審查;examine a sample|檢查樣品;examine closely|仔細檢查;Examine the sample closely.
+generate;v.;產生;generate a report|產生報告;generate revenue|創造營收;The system generates a report.
+identify;v.;辨識;identify a problem|找出問題;identify the cause|找出原因;Identify the problem quickly.
+implement;v.;實施;implement a plan|執行計畫;implement a change|實施變更;We will implement the plan.
+indicate;v.;顯示；指出;indicate a problem|顯示有問題;indicate clearly|清楚標示;The light indicates a problem.
+inform;v.;通知;inform a customer|通知客戶;inform the team|通知團隊;Please inform the team.
+obtain;v.;取得;obtain approval|取得核准;obtain permission|取得許可;Obtain approval first.
+organize;v.;組織；安排;organize a meeting|籌辦會議;organize files|整理檔案;She organized the files.
+postpone;v.;延期;postpone a meeting|延後會議;postpone until|延到…;We postponed the meeting.
+prevent;v.;預防;prevent errors|預防錯誤;prevent damage|避免損壞;Checks prevent errors.
+promote;v.;促銷；晉升;promote a product|推廣產品;promote a plan|推動計畫;They promote the product online.
+resolve;v.;解決;resolve an issue|解決議題;resolve a conflict|化解衝突;We resolved the issue.
+transfer;v.;轉移；調動;transfer money|轉帳;transfer a call|轉接電話;Please transfer the call.
+#進階形容詞
+appropriate;adj.;適當的;appropriate action|適當行動;appropriate for|適合於;Take appropriate action.
+comprehensive;adj.;全面的;comprehensive report|完整報告;comprehensive test|全面測試;We wrote a comprehensive report.
+consistent;adj.;一致的;consistent quality|穩定品質;consistent results|一致結果;The results are consistent.
+convenient;adj.;方便的;convenient location|便利位置;convenient time|方便的時間;Is this a convenient time?
+critical;adj.;關鍵的;critical issue|關鍵問題;critical part|關鍵零件;This is a critical issue.
+durable;adj.;耐用的;durable material|耐用材料;highly durable|非常耐用;The case is highly durable.
+effective;adj.;有效的;effective method|有效方法;cost effective|划算;This is an effective method.
+essential;adj.;必要的;essential tool|必備工具;essential for|對…必要;Water is essential for life.
+familiar;adj.;熟悉的;be familiar with|熟悉;familiar face|熟面孔;I am familiar with this tool.
+mandatory;adj.;強制的;mandatory training|強制訓練;mandatory rule|強制規定;Safety training is mandatory.
+obvious;adj.;明顯的;obvious error|明顯錯誤;obvious reason|明顯原因;There is an obvious error.
+optional;adj.;選用的;optional feature|選配功能;optional extra|選購配件;This feature is optional.
+particular;adj.;特定的;in particular|特別是;particular case|特定情況;Pay attention to this particular part.
+potential;adj.;潛在的;potential customer|潛在客戶;potential risk|潛在風險;We met a potential customer.
+practical;adj.;實用的;practical solution|實用解法;practical experience|實務經驗;This is a practical solution.
+precise;adj.;精確的;precise measurement|精確量測;precise control|精準控制;We need a precise measurement.
+professional;adj.;專業的;professional service|專業服務;professional advice|專業建議;She gave professional advice.
+relevant;adj.;相關的;relevant information|相關資訊;relevant experience|相關經驗;Send the relevant information.
+sufficient;adj.;足夠的;sufficient time|足夠時間;sufficient evidence|充分證據;We have sufficient time.
+typical;adj.;典型的;typical example|典型例子;typical problem|典型問題;This is a typical problem.
+valid;adj.;有效的;valid ID|有效證件;valid reason|正當理由;The coupon is still valid.
+various;adj.;各式各樣的;various types|各種類型;various reasons|各種原因;We sell various types of tools.
+visible;adj.;看得見的;clearly visible|清楚可見;visible damage|明顯損壞;The label is clearly visible.
+vital;adj.;至關重要的;vital role|關鍵角色;vital information|關鍵資訊;She plays a vital role.
+reasonable;adj.;合理的;reasonable time|合理時間;reasonable request|合理要求;The request is reasonable.
+#連接詞與片語
+therefore;adv.;因此;and therefore|因此;therefore we need|因此我們需要;The part failed, therefore we replaced it.
+however;adv.;然而;however, the|然而，該…;however much|無論多麼;The price is high. However, it is worth it.
+moreover;adv.;此外;moreover, it|此外，它…;and moreover|而且;It is cheap. Moreover, it is durable.
+meanwhile;adv.;同時;meanwhile, the team|同時，團隊…;meanwhile in|同時在…;Wait here. Meanwhile, I will call him.
+nevertheless;adv.;儘管如此;nevertheless, we|儘管如此，我們…;but nevertheless|但仍然;It was hard. Nevertheless, we finished.
+instead;adv.;反而；作為替代;use instead|改用…;instead of|而不是;Take the bus instead.
+besides;adv.;此外;besides, it|此外，它…;besides that|除此之外;Besides, it is too late.
+unless;conj.;除非;unless otherwise noted|除非另有註明;unless you|除非你…;Call me unless you are busy.
+whether;conj.;是否;whether or not|無論是否;decide whether|決定是否;I don't know whether he knows.
+although;conj.;雖然;although it|雖然它…;although we|雖然我們…;Although it rained, we went out.
+while;conj.;當…時；然而;while working|工作時;while waiting|等候時;Do not call while driving.
+since;conj.;自從；因為;since Monday|自週一起;since then|從那時起;I have worked here since 2020.
+whenever;conj.;每當;whenever possible|盡可能;whenever you|每當你…;Call me whenever you need help.
+either;adv.;兩者之一;either one|任一個;either way|無論如何;Either way is fine.
+neither;pron.;兩者都不;neither one|兩個都不;neither of|兩者皆非;Neither of us knows.
+in addition;adv.;此外;in addition to|除了…之外;in addition, we|此外，我們…;In addition, we offer free delivery.
+as a result;adv.;因此;as a result of|由於;as a result, we|因此我們…;As a result, sales rose.
+in order to;conj.;為了;in order to save|為了節省;in order to meet|為了達成;We left early in order to avoid traffic.
+according to;prep.;根據;according to the report|根據報告;according to plan|依計畫;According to the report, sales rose.
+due to;prep.;由於;due to a delay|由於延誤;due to weather|由於天氣;The flight was canceled due to weather.
+regardless of;prep.;不論;regardless of cost|不論成本;regardless of size|不論大小;Quality matters regardless of cost.
+instead of;prep.;而不是;instead of paper|取代紙張;instead of going|而不是去;Use email instead of paper.
+in case;conj.;以防;in case of fire|萬一發生火災;just in case|以防萬一;Bring a copy just in case.
+on behalf of;prep.;代表;on behalf of the team|代表團隊;on behalf of the company|代表公司;I am writing on behalf of the team.
+in charge of;prep.;負責;be in charge of|負責;person in charge|負責人;She is in charge of quality.
+`;
+var COL_RAW=`engineer;a quality engineer|品質工程師;a software engineer|軟體工程師
+company;work for a company|在公司任職;company policy|公司政策
+work;work overtime|加班;work from home|在家工作
+name;full name|全名;last name|姓
+number;phone number|電話號碼;a large number of|大量的
+week;this week|本週;last week|上週
+month;next month|下個月;every month|每個月
+desk;at my desk|在我的座位上;a clean desk|整潔的桌面
+computer;turn on the computer|開電腦;computer screen|電腦螢幕
+phone;answer the phone|接電話;phone number|電話號碼
+paper;a sheet of paper|一張紙;paper copy|紙本
+book;book a room|訂會議室;read a book|看書
+door;open the door|開門;lock the door|鎖門
+room;meeting room|會議室;book a room|預訂房間
+office;office hours|營業時間;office supplies|辦公用品
+meeting;attend a meeting|出席會議;hold a meeting|召開會議
+file;open a file|開啟檔案;save a file|儲存檔案
+family;a family member|家人;family business|家族事業
+friend;a close friend|摯友;make friends|交朋友
+boss;ask the boss|問老闆;my boss|我的老闆
+manager;project manager|專案經理;sales manager|業務經理
+customer;customer service|客戶服務;loyal customer|忠實顧客
+team;team leader|組長;team meeting|團隊會議
+colleague;ask a colleague|請教同事;a former colleague|前同事
+person;a busy person|忙碌的人;in person|親自
+go;go to work|上班;go home|回家
+come;come back|回來;come early|早到
+eat;eat lunch|吃午餐;eat out|外食
+drink;drink water|喝水;drink coffee|喝咖啡
+sleep;sleep well|睡得好;go to sleep|去睡覺
+start;start a meeting|開始會議;start work|開始工作
+finish;finish work|下班；做完工作;finish a report|完成報告
+read;read a report|讀報告;read carefully|仔細閱讀
+write;write a report|寫報告;write an email|寫電子郵件
+take;take a break|休息;take a bus|搭公車
+live;live in Taipei|住在台北;live alone|獨居
+open;open a file|開啟檔案;open the door|開門
+close;close the door|關門;close a file|關閉檔案
+use;use a tool|使用工具;use a computer|使用電腦
+check;check email|查看電子郵件;check the result|檢查結果
+make;make a call|打電話;make a plan|擬定計畫
+give;give a report|提出報告;give advice|給建議
+send;send an email|寄電子郵件;send a file|寄出檔案
+get;get a call|接到電話;get results|得到結果
+want;want a coffee|想要咖啡;want to go|想去
+need;need help|需要幫助;need time|需要時間
+like;like coffee|喜歡咖啡;would like to|想要
+help;ask for help|求助;help a customer|幫助客戶
+morning;every morning|每天早上;in the morning|在早上
+afternoon;this afternoon|今天下午;in the afternoon|在下午
+night;at night|在夜晚;last night|昨晚
+early;come early|早到;early in the morning|一大清早
+late;be late|遲到;late for work|上班遲到
+answer;answer the phone|接電話;answer a question|回答問題
+question;ask a question|提問;answer a question|回答問題
+ask;ask a question|問問題;ask for help|求助
+breakfast;have breakfast|吃早餐;a quick breakfast|簡單的早餐
+lunch;have lunch|吃午餐;lunch break|午休
+dinner;have dinner|吃晚餐;dinner time|晚餐時間
+coffee;a cup of coffee|一杯咖啡;coffee break|咖啡時間
+water;drink water|喝水;a glass of water|一杯水
+home;go home|回家;work from home|在家工作
+car;drive a car|開車;by car|搭車
+bus;take a bus|搭公車;by bus|搭公車
+train;take a train|搭火車;train station|火車站
+money;save money|存錢;spend money|花錢
+time;on time|準時;spare time|空閒時間
+price;reasonable price|合理價格;price list|價目表
+heavy;heavy traffic|大塞車;heavy machine|重型機器
+hot;hot water|熱水;a hot day|大熱天
+cold;cold water|冷水;catch a cold|感冒
+new;a new product|新產品;brand new|全新的
+old;an old machine|舊機器;old version|舊版本
+high;high quality|高品質;high speed|高速
+low;low price|低價;low temperature|低溫
+long;a long meeting|很長的會議;a long time|很久
+short;a short break|短暫休息;short notice|臨時通知
+measure;measure the length|量長度;measure accurately|精準量測
+length;the length of|…的長度;a length of 10 cm|十公分長
+weight;lose weight|減重;the weight of|…的重量
+size;the same size|相同尺寸;size chart|尺寸表
+temperature;room temperature|室溫;high temperature|高溫
+speed;high speed|高速;speed limit|速限
+tool;use a tool|使用工具;precision tool|精密工具
+machine;run a machine|運轉機器;machine error|機器異常
+sensor;install a sensor|安裝感測器;sensor signal|感測器訊號
+result;test result|測試結果;as a result|因此
+value;the value of|…的數值；價值;high value|高價值
+error;error message|錯誤訊息;make an error|犯錯
+accurate;accurate data|準確資料;accurate results|準確結果
+correct;the correct answer|正確答案;correct a mistake|改正錯誤
+wrong;the wrong answer|錯誤答案;go wrong|出錯
+pass;pass a test|通過測驗;pass the inspection|通過檢驗
+fail;fail a test|沒通過測試;fail to work|無法運作
+good;a good result|好結果;good quality|好品質
+normal;normal range|正常範圍;back to normal|恢復正常
+problem;solve a problem|解決問題;a serious problem|嚴重問題
+test;run a test|執行測試;test results|測試結果
+repair;repair a machine|修機器;under repair|維修中
+change;change plans|改變計畫;change a part|更換零件
+clean;clean the room|打掃房間;clean the tool|清潔工具
+adjust;adjust the setting|調整設定;adjust slightly|微調
+record;record data|記錄資料;keep a record|保留紀錄
+report;write a report|寫報告;submit a report|提交報告
+print;print a report|列印報告;print a copy|印一份
+save;save a file|儲存檔案;save time|節省時間
+install;install software|安裝軟體;install a sensor|安裝感測器
+turn on;turn on the machine|開機器;turn on the light|開燈
+turn off;turn off the power|關電源;turn off the computer|關電腦
+last;last week|上週;last night|昨晚
+next;next week|下週;next month|下個月
+before;before the meeting|會議前;before noon|中午前
+after;after work|下班後;after lunch|午餐後
+now;right now|現在;until now|到目前為止
+soon;as soon as possible|盡快;very soon|很快
+later;see you later|待會見;later today|今天稍晚
+during;during the meeting|會議期間;during the day|白天
+until;until Friday|到週五;until now|到現在
+already;already finished|已經完成;already done|已經做完
+email;send an email|寄電子郵件;reply to an email|回覆電子郵件
+message;leave a message|留言;send a message|傳訊息
+attach;attach a file|附上檔案;attach a photo|附上照片
+attachment;open an attachment|開啟附件;an email attachment|電子郵件附件
+reply;reply to an email|回覆郵件;reply quickly|快速回覆
+forward;forward an email|轉寄郵件;look forward to|期待
+schedule;on schedule|按時程;a tight schedule|緊湊的行程
+deadline;meet a deadline|趕上期限;miss a deadline|錯過期限
+confirm;confirm the time|確認時間;confirm receipt|確認收到
+request;make a request|提出要求;on request|依要求
+invitation;send an invitation|寄邀請;accept an invitation|接受邀請
+order;place an order|下訂單;order status|訂單狀態
+agenda;on the agenda|在議程上;set the agenda|設定議程
+discuss;discuss a plan|討論計畫;discuss an issue|討論議題
+present;present a plan|簡報計畫;present the results|報告結果
+plan;make a plan|擬定計畫;plan ahead|提前規劃
+project;a new project|新專案;project manager|專案經理
+decide;decide on a date|決定日期;decide to go|決定去
+idea;a good idea|好主意;share an idea|分享想法
+offer;a job offer|工作邀約;offer help|提供協助
+agree;agree with you|同意你;agree on a price|談妥價格
+visit;visit a customer|拜訪客戶;visit the factory|參觀工廠
+trip;a business trip|出差;a short trip|短途旅行
+hotel;book a hotel|訂旅館;hotel room|旅館房間
+`;
+(function(){
+var css=document.createElement("style");
+css.textContent=[
+".station{--ylw:#ffd21f;background:radial-gradient(120% 90% at 50% 0%,#3a3a3d 0%,#1c1c1e 60%,#111 100%);border-radius:18px;padding:22px 16px 20px;color:#fff;text-align:center;margin:0 0 14px;box-shadow:0 6px 24px rgba(0,0,0,.25)}",
+".station h2{margin:0 0 4px;font-size:44px;line-height:1.1;color:#ffd21f;font-weight:900;letter-spacing:1px;text-shadow:0 2px 0 #000,0 0 14px rgba(255,210,31,.35)}",
+".station .sub{color:#e8e8e8;font-size:15px;margin-bottom:14px}",
+".sgrid{display:grid;grid-template-columns:1fr 1fr;gap:18px 10px;text-align:center}",
+".scell{padding:4px 2px;cursor:pointer;min-height:70px}",
+".scell .wd{font-size:30px;font-weight:800;color:#fff;text-shadow:0 2px 0 #000,0 0 6px #000;overflow-wrap:break-word;line-height:1.25}",
+".scell .wd b{color:#ffd21f;font-weight:900}",
+".scell .wd.long{font-size:23px}",
+".scell .zh{font-size:20px;font-weight:700;color:#fff;text-shadow:0 2px 0 #000,0 0 6px #000;margin-top:2px}",
+".scell .zh.blank{color:transparent;text-shadow:none;border-bottom:2px dashed rgba(255,255,255,.4);width:60%;margin:8px auto 0;min-height:26px}",
+"@media(max-width:420px){.station h2{font-size:36px}.scell .wd{font-size:24px}.scell .wd.long{font-size:19px}.scell .zh{font-size:17px}}",
+".co{display:grid;gap:4px;margin:10px 0;padding:0;list-style:none}",
+".co li{padding:6px 10px;border-left:3px solid var(--accent);background:var(--accent-soft);border-radius:4px;font-size:15px;display:flex;justify-content:space-between;align-items:center;gap:10px}",
+".co b{color:var(--accent)}",
+".big b{color:var(--today)}",
+".sbtn{margin-top:6px;background:transparent;border:1px solid rgba(255,255,255,.55);color:#fff;border-radius:99px;padding:2px 12px;font:inherit;font-size:13px;cursor:pointer}",
+".sbtn:hover{border-color:#ffd21f;color:#ffd21f}",
+".xtag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;border:1px solid var(--line);color:var(--muted)}",
+".xin{font:inherit;font-size:18px;padding:9px 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-width:0;max-width:100%}"
+].join("\n");
+document.head.appendChild(css);
+})();
+
+var EXT_G=[],EXT=[],EXM={},COL={};
+(function(){
+  var g=null;
+  EXT_RAW.split("\n").forEach(function(l){
+    l=l.trim();if(!l)return;
+    if(l.charAt(0)==="#"){g=l.slice(1);EXT_G.push(g);return;}
+    var p=l.split(";");if(p.length<6||EXM[p[0]])return;
+    var c=[p[3],p[4]].map(function(x){var q=x.split("|");return{en:q[0],zh:q[1]};});
+    var o={w:p[0],pos:p[1],zh:p[2],c:c,ex:p[5],g:g};EXT.push(o);EXM[o.w]=o;
+  });
+  COL_RAW.split("\n").forEach(function(l){
+    l=l.trim();if(!l)return;
+    var p=l.split(";");
+    COL[p[0]]=p.slice(1).map(function(x){var q=x.split("|");return{en:q[0],zh:q[1]};});
+  });
+})();
+
+/* 原本的單字卡翻面時會呼叫：有搭配詞就列出來 */
+function colHtml(word){
+  var c=COL[word]||(EXM[word]&&EXM[word].c);
+  if(!c)return "";
+  return '<div class="mono" style="margin-top:10px">搭配詞 Collocations</div><ul class="co">'+c.map(function(x){
+    return '<li><span><b>'+esc(x.en)+'</b>　'+esc(x.zh)+'</span>'+(TTS?'<button type="button" class="btn ghost small xsay" data-say="'+esc(x.en)+'" aria-label="播放發音">播放</button>':'')+'</li>';}).join("")+'</ul>';
+}
+/* 點任何「播放」鈕唸出搭配詞 */
+document.addEventListener("click",function(e){
+  var b=e.target.closest?e.target.closest(".xsay"):null;
+  if(b&&typeof say==="function")say(b.getAttribute("data-say"),0.85);
+});
+/* 測驗答完後的說明裡，搭配詞也補上播放鈕（說明文字是純文字，所以這裡事後補） */
+function exFbSay(){
+  if(!TTS)return;
+  var fb=document.getElementById("fb");
+  if(!fb||fb.querySelector(".xs-row"))return;
+  var tx=fb.textContent,ph=[],m;
+  if(tx.indexOf("搭配詞：")>=0){ph=tx.split("搭配詞：")[1].split("、").map(function(s){return s.trim();});}
+  else if((m=tx.match(/([A-Za-z][A-Za-z0-9'%\- ]*?)＝/))){ph=[m[1].trim()];}
+  ph=ph.filter(function(s){return /^[A-Za-z]/.test(s)&&s.length<60;});
+  if(!ph.length)return;
+  fb.insertAdjacentHTML("beforeend",'<div class="xs-row row" style="margin-top:8px">'+ph.map(function(s){return '<button type="button" class="btn ghost small xsay" data-say="'+esc(s)+'">播放 '+esc(s)+'</button>';}).join("")+'</div>');
+}
+try{new MutationObserver(exFbSay).observe(document.body,{childList:true,subtree:true});}catch(e){}
+
+/* ---------- 擴充字庫 ---------- */
+var exG="all";
+function exLearned(w){var e=extra.ext&&extra.ext[w];return !!(e&&e.s>=2);}
+function exRec(w,ok){
+  extra.ext=extra.ext||{};
+  var e=extra.ext[w]||{s:0,n:0,x:0};e.n++;
+  if(ok){e.s++;}else{e.s=0;e.x++;}
+  extra.ext[w]=e;save();
+}
+function exPool(){
+  if(exG==="all")return EXT;
+  if(exG==="__new")return EXT.filter(function(w){return !exLearned(w.w);});
+  if(exG==="__wrong")return Object.keys(extra.wrong).filter(function(id){return id.slice(0,2)==="x:"||id.slice(0,2)==="k:";}).map(function(id){return EXM[id.slice(2)];}).filter(Boolean);
+  return EXT.filter(function(w){return w.g===exG;});
+}
+function exPick(pool,n){
+  var out=[],cp=pool.slice();
+  while(out.length<n&&cp.length){
+    var tot=0,ws=cp.map(function(w){
+      var v=(exLearned(w.w)?1:3)+((extra.wrong["x:"+w.w]||extra.wrong["k:"+w.w])?3:0);tot+=v;return v;});
+    var r=Math.random()*tot,k=0;
+    while(k<cp.length-1&&(r-=ws[k])>0)k++;
+    out.push(cp.splice(k,1)[0]);
+  }
+  return out;
+}
+function exq(w){
+  var dir=Math.random()<0.5?0:1,correct=dir?w.w:w.zh,opts=[correct],
+      pool=shuffle(EXT.filter(function(x){return x.w!==w.w&&x.zh!==w.zh&&x.pos.charAt(0)===w.pos.charAt(0);})).concat(shuffle(EXT.filter(function(x){return x.w!==w.w&&x.zh!==w.zh;}))),k;
+  for(k=0;k<pool.length&&opts.length<4;k++){var c=dir?pool[k].w:pool[k].zh;if(opts.indexOf(c)<0)opts.push(c);}
+  opts=shuffle(opts);
+  return {id:"x:"+w.w,xw:w.w,prompt:dir?"「"+w.zh+"」的英文是？":"「"+w.w+"」是什麼意思？",say:dir?null:w.w,opts:opts,ans:opts.indexOf(correct),
+          exp:w.w+" = "+w.zh+"。搭配詞："+w.c.map(function(c){return c.en;}).join("、")};
+}
+function exk(w){
+  var re=new RegExp("\\b"+w.w.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"\\b","i"),cs=shuffle(w.c.filter(function(c){return re.test(c.en);}));
+  if(!cs.length)return exq(w);
+  var c=cs[0],pool=shuffle(EXT.filter(function(x){return x.w!==w.w&&x.pos.charAt(0)===w.pos.charAt(0);})),opts=[w.w],k;
+  for(k=0;k<pool.length&&opts.length<4;k++)opts.push(pool[k].w);
+  opts=shuffle(opts);
+  return {id:"k:"+w.w,xw:w.w,prompt:c.en.replace(re,"_____")+"　（"+c.zh+"）",opts:opts,ans:opts.indexOf(w.w),
+          exp:c.en+"＝"+c.zh+"。"+w.ex};
+}
+/* 錯題本用：依 id 重建題目 */
+function extQFromId(id){
+  var t=id.slice(0,2);
+  if(t==="l:"){var li=+id.slice(2);return (typeof LQ!=="undefined"&&LQ[li])?lq(li):null;}
+  var w=EXM[id.slice(2)];
+  if(!w)return null;
+  if(t==="x:")return exq(w);
+  if(t==="k:")return exk(w);
+  return null;
+}
+
+function renderLib(){
+  var h='<div class="pbar"><label for="lg" class="mono">範圍</label><select id="lg"><option value="all">全部（'+EXT.length+' 字）</option>';
+  EXT_G.forEach(function(g){h+='<option value="'+esc(g)+'">'+esc(g)+'（'+EXT.filter(function(w){return w.g===g;}).length+'）</option>';});
+  h+='<option value="__new">還沒學會的字</option><option value="__wrong">錯題本裡的字</option></select></div>';
+  h+='<div class="progress" id="lprog" style="margin-bottom:14px"></div>';
+  h+='<div class="hub">'
+    +'<button type="button" class="tile" data-m="cards"><b>單字卡</b><span>含搭配詞與例句</span></button>'
+    +'<button type="button" class="tile" data-m="quiz"><b>單字測驗</b><span>中英互考</span></button>'
+    +'<button type="button" class="tile" data-m="colloc"><b>搭配詞填空</b><span>選出適合的字</span></button>'
+    +'<button type="button" class="tile" data-m="spell"><b>看中文拼字</b><span>自己拼出來</span></button>'
+    +'</div><div class="stage" id="lstage"><p class="hint">選一個練習開始。連續答對 2 次的字，算「已學會」。</p></div>';
+  $("v-lib").innerHTML=h;
+  $("lg").value=exG;
+  $("lg").onchange=function(){exG=$("lg").value;$("lstage").innerHTML='<p class="hint">選一個練習開始。</p>';exProg();};
+  Array.prototype.forEach.call($("v-lib").querySelectorAll(".tile"),function(t){
+    t.onclick=function(){
+      var m=t.getAttribute("data-m");
+      if(!exPool().length){$("lstage").innerHTML='<p class="hint">這個範圍目前沒有單字。</p>';return;}
+      ({cards:exCards,quiz:function(){exStart("q");},colloc:function(){exStart("k");},spell:exSpell})[m]();
+    };
+  });
+  exProg();
+}
+function exProg(){
+  var el=$("lprog");if(!el)return;
+  var learned=EXT.filter(function(w){return exLearned(w.w);}).length;
+  var h='<div class="progress-row"><span>已學會</span><span><strong>'+learned+'</strong> <span style="color:var(--muted)">/ '+EXT.length+' 字</span></span></div><div class="bar"><i style="width:'+Math.round(learned/EXT.length*100)+'%"></i></div>';
+  h+='<div class="mono" style="margin-top:6px">'+EXT_G.map(function(g){var l=EXT.filter(function(w){return w.g===g;});return esc(g)+' '+l.filter(function(w){return exLearned(w.w);}).length+'/'+l.length;}).join('　')+'</div>';
+  el.innerHTML=h;
+}
+
+var xc={list:[],i:0,open:false};
+function exCards(){xc.list=shuffle(exPool());xc.i=0;xc.open=false;exCardDraw();}
+function exCardDraw(){
+  var w=xc.list[xc.i],box=$("lstage");
+  if(!w){box.innerHTML='<p class="hint">這個範圍沒有單字。</p>';return;}
+  var h='<div class="qhead"><b>單字卡</b><span class="mono">'+(xc.i+1)+' / '+xc.list.length+(exLearned(w.w)?'・已學會':'')+'</span></div><div class="qbar"><i style="width:'+Math.round(xc.i/xc.list.length*100)+'%"></i></div>';
+  h+='<div class="big">'+esc(w.w)+'</div><div class="mono"><span class="xtag">'+esc(w.g)+'</span>　'+esc(w.pos)+'</div>';
+  h+='<div class="row">'+(TTS?'<button type="button" class="btn ghost" id="xsp">播放發音</button>':'')+'<button type="button" class="btn ghost" id="xfl">'+(xc.open?'隱藏答案':'顯示中文與搭配詞')+'</button></div>';
+  if(xc.open){
+    h+='<p class="qprompt" style="margin-top:14px">'+esc(w.zh)+'</p>'+colHtml(w.w)+'<div style="margin-top:8px">'+esc(w.ex)+(TTS?' <button type="button" class="btn ghost small" id="xse">播放例句</button>':'')+'</div>';
+  }
+  h+='<div class="row"><button type="button" class="btn ghost" id="xpv">上一張</button><button type="button" class="btn" id="xnx">下一張</button></div>';
+  box.innerHTML=h;
+  if(TTS){$("xsp").onclick=function(){say(w.w,0.85);};if(xc.open)$("xse").onclick=function(){say(w.ex,0.9);};}
+  $("xfl").onclick=function(){xc.open=!xc.open;exCardDraw();};
+  $("xpv").onclick=function(){xc.i=(xc.i-1+xc.list.length)%xc.list.length;xc.open=false;exCardDraw();};
+  $("xnx").onclick=function(){xc.i=(xc.i+1)%xc.list.length;xc.open=false;exCardDraw();};
+}
+function exStart(mode){
+  var ws=exPick(exPool(),10),qs=ws.map(mode==="k"?exk:exq);
+  runQuiz($("lstage"),qs,{title:mode==="k"?"搭配詞填空":"擴充單字測驗",again:function(){exStart(mode);},
+    onDone:function(p,res){res.forEach(function(r,i){exRec(qs[i].xw,r.ok);});exProg();}});
+}
+function exSpell(){
+  var ws=exPick(exPool(),10),i=0,right=0,box=$("lstage");
+  function step(){
+    if(i>=ws.length){
+      box.innerHTML='<div class="qhead"><b>看中文拼字</b><span class="mono">完成</span></div><div class="score">'+Math.round(right/ws.length*100)+'%</div><p>答對 '+right+' 題，共 '+ws.length+' 題。答錯的字已收進錯題本。</p><div class="row"><button type="button" class="btn" id="again">再做一次</button></div>';
+      $("again").onclick=exSpell;exProg();return;
+    }
+    var w=ws[i],done=false;
+    box.innerHTML='<div class="qhead"><b>看中文拼字</b><span class="mono">'+(i+1)+' / '+ws.length+'</span></div><div class="qbar"><i style="width:'+Math.round(i/ws.length*100)+'%"></i></div>'
+      +'<p class="qprompt">'+esc(w.zh)+'<br><span class="mono">'+esc(w.pos)+'　首字母 '+esc(w.w.charAt(0))+'，共 '+w.w.length+' 個字母</span></p>'
+      +'<div class="row"><input class="xin" id="xin" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="輸入英文"><button type="button" class="btn" id="xok">送出</button></div><div class="fb" id="xfb" aria-live="polite"></div><div class="row" id="xnx"></div>';
+    var inp=$("xin");inp.focus();
+    function submit(){
+      if(done)return;done=true;
+      var ok=inp.value.trim().toLowerCase()===w.w.toLowerCase();
+      if(ok){right++;delete extra.wrong["x:"+w.w];}else{extra.wrong["x:"+w.w]=1;}
+      exRec(w.w,ok);save();updWrong();
+      inp.disabled=true;$("xok").disabled=true;
+      $("xfb").innerHTML=(ok?'<span class="good">答對了。</span> ':'<span class="miss">答錯了，正確拼法是 '+esc(w.w)+'。</span> ')+esc(w.zh)+colHtml(w.w);
+      $("xnx").innerHTML='<button type="button" class="btn" id="xgo">'+(i+1>=ws.length?'看結果':'下一題')+'</button>';
+      $("xgo").onclick=function(){i++;step();};
+    }
+    inp.addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();submit();}});
+    $("xok").onclick=submit;
+  }
+  step();
+}
+
+/* ---------- 字根字首站 ---------- */
+var STATIONS=[
+{id:"sist",t:"sist站",m:"sist＝站立（stand）",h:1,c:[["in[sist]","v.堅持、強調"],["e[xist]","v.存在"],["re[sist]","v.抵抗、抗拒"],["sub[sist]","v.生存"],["as[sist]","v.協助、幫助"],["de[sist]","v.停止"],["per[sist]","v.持續、堅持"],["con[sist]","v.由…組成"]],n:"站立不動：in 在裡面站穩＝堅持；re 反著站＝抵抗；as 站在旁邊＝協助；de 站定不動＝停止。"},
+{id:"spect",t:"spect站",m:"spect＝看（look）",h:3,c:[["in[spect]","v.檢查、檢驗"],["re[spect]","v.尊敬"],["a[spect]","n.方面"],["ex[pect]","v.預期"],["pro[spect]","n.前景"],["su[spect]","v.懷疑"],["[spect]ator","n.觀眾"],["per[spect]ive","n.觀點"]],n:"看：in 往裡看＝檢查；re 回頭看＝尊敬；pro 往前看＝前景；ex 向外望＝預期。expect、suspect 的 s 因拼字而省略，記 pect 即可。"},
+{id:"struct",t:"struct站",m:"struct＝建造（build）",h:2,c:[["[struct]ure","n.結構"],["con[struct]","v.建造"],["in[struct]","v.指導"],["ob[struct]","v.阻礙"],["con[struct]ion","n.建設"],["in[struct]ion","n.指示"],["infra[struct]ure","n.基礎建設"],["[struct]ural","adj.結構的"]],n:"建造：con 一起建＝建造；in 把知識建進腦中＝指導；ob 擋在前面建＝阻礙。"},
+{id:"port",t:"port站",m:"port＝攜帶、搬運（carry）",h:3,c:[["im[port]","v.進口"],["ex[port]","v.出口"],["trans[port]","v.運輸"],["[port]able","adj.可攜式的"],["re[port]","n.報告"],["sup[port]","v.支持"],["air[port]","n.機場"],["pass[port]","n.護照"]],n:"搬運：im 搬進來＝進口；ex 搬出去＝出口；trans 跨越搬＝運輸；sup 從下面扛住＝支持。"},
+{id:"dict",t:"dict站",m:"dict＝說（say）",h:4,c:[["[dict]ionary","n.字典"],["pre[dict]","v.預測"],["[dict]ate","v.口述、命令"],["contra[dict]","v.反駁"],["ver[dict]","n.裁決"],["[dict]ation","n.聽寫"]],n:"說：pre 事先說＝預測；contra 反著說＝反駁；dictate 說給別人寫＝口述。"},
+{id:"ject",t:"ject站",m:"ject＝丟、投（throw）",h:5,c:[["in[ject]","v.注射"],["re[ject]","v.拒絕"],["pro[ject]","n.專案"],["sub[ject]","n.主題"],["ob[ject]","n.物體；v.反對"],["e[ject]","v.彈出"],["pro[ject]ion","n.預測、投影"],["in[ject]ion","n.注射"]],n:"丟：re 丟回去＝拒絕；pro 往前丟＝專案（往前投射的計畫）；in 丟進去＝注射。"},
+{id:"scrib",t:"scrib/script站",m:"scrib、script＝寫（write）",h:6,c:[["de[scrib]e","v.描述"],["sub[scrib]e","v.訂閱"],["pre[scrib]e","v.開處方"],["[scrib]e","n.抄寫員"],["de[script]ion","n.描述"],["sub[script]ion","n.訂閱"],["pre[script]ion","n.處方"],["manu[script]","n.手稿"]],n:"寫：de 往下寫出來＝描述；pre 事先寫好＝處方；sub 在下面簽名＝訂閱。"},
+{id:"tion",t:"-tion站",m:"-tion＝名詞字尾（動作或結果）",h:5,c:[["informa[tion]","n.資訊"],["solu[tion]","n.解決方案"],["reserva[tion]","n.訂位"],["produc[tion]","n.生產"],["educa[tion]","n.教育"],["situa[tion]","n.情況"],["direc[tion]","n.方向"],["opera[tion]","n.操作"]],n:"看到 -tion 先判斷是名詞；動詞 inform、solve、reserve、produce 加上它就變名詞。"},
+{id:"able",t:"-able站",m:"-able＝能夠…的（形容詞字尾）",h:3,c:[["avail[able]","adj.可取得的"],["reli[able]","adj.可靠的"],["port[able]","adj.可攜式的"],["suit[able]","adj.合適的"],["comfort[able]","adj.舒適的"],["reason[able]","adj.合理的"],["accept[able]","adj.可接受的"],["valu[able]","adj.珍貴的"]],n:"-able 是形容詞字尾，意思是「可以被…的」，例如 rely 可依靠 → reliable 可靠。"},
+{id:"ment",t:"-ment站",m:"-ment＝名詞字尾（結果、狀態）",h:2,c:[["manage[ment]","n.管理"],["pay[ment]","n.付款"],["equip[ment]","n.設備"],["require[ment]","n.要求"],["develop[ment]","n.發展"],["improve[ment]","n.改善"],["agree[ment]","n.協議"],["environ[ment]","n.環境"]],n:"動詞加 -ment 變名詞：pay → payment、manage → management。"},
+{id:"re",t:"re-站",m:"re-＝再次、回（again, back）",h:2,c:[["[re]new","v.更新、續約"],["[re]fund","n.退款"],["[re]turn","v.返回"],["[re]place","v.取代、更換"],["[re]view","v.審閱"],["[re]ply","v.回覆"],["[re]move","v.移除"],["[re]cycle","v.回收"]],n:"re 有「再一次」或「回到」的意思：fund 給錢 → refund 把錢給回去。"},
+{id:"neg",t:"否定字首站",m:"un- / in- / im- / dis-＝不、無",h:3,c:[["[un]able","adj.無法的"],["[un]clear","adj.不清楚的"],["[un]available","adj.無法取得的"],["[in]correct","adj.不正確的"],["[in]accurate","adj.不精確的"],["[im]possible","adj.不可能的"],["[dis]agree","v.不同意"],["[in]complete","adj.不完整的"]],n:"un- 最常用；in- 在 p、m、b 前變 im-（impossible）；dis- 多接動詞。"},
+{id:"er",t:"-er/-or/-ee站",m:"表示「人」的字尾",h:4,c:[["manag[er]","n.經理"],["employ[er]","n.雇主"],["employ[ee]","n.員工"],["supervis[or]","n.主管"],["inspect[or]","n.檢驗員"],["operat[or]","n.操作員"],["contract[or]","n.承包商"],["consult[ant]","n.顧問"]],n:"-er、-or、-ant 是做事的人；-ee 是被動接受的人：employer 雇人，employee 被雇。"}
+];
+var rtI=0,rtRev={},rtQ=null;
+function hlRoot(s){return esc(s).replace(/\[(.*?)\]/g,"<b>$1</b>");}
+function plainRoot(s){return s.replace(/[\[\]]/g,"");}
+function renderRoots(){
+  var s=STATIONS[rtI],roots=extra.roots||{};
+  var h='<div class="chips" style="margin:0 0 14px">'+STATIONS.map(function(x,i){
+    return '<button type="button" class="chip" data-i="'+i+'" aria-pressed="'+(i===rtI?'true':'false')+'">'+esc(x.t)+(roots[x.id]?' ✓':'')+'</button>';}).join("")+'</div>';
+  h+='<div class="station"><h2>'+esc(s.t)+'</h2><div class="sub">'+esc(s.m)+'</div><div class="sgrid">'+s.c.map(function(c,i){
+    var hide=(i===s.h&&!rtRev[s.id]);
+    return '<div class="scell" data-i="'+i+'"><div class="wd'+(plainRoot(c[0]).length>9?' long':'')+'">'+hlRoot(c[0])+'</div><div class="zh'+(hide?' blank':'')+'">'+(hide?'&nbsp;':esc(c[1]))+'</div>'+(TTS?'<button type="button" class="xsay sbtn" data-say="'+esc(plainRoot(c[0]))+'" aria-label="播放發音">播放</button>':'')+'</div>';}).join("")+'</div></div>';
+  h+='<div class="stage"><div class="mono">記憶提示</div><p style="margin:4px 0 0">'+esc(s.n)+'</p><p class="mono" style="margin:10px 0 0">黃色是字根、字首或字尾。圖卡上留白的那一格先猜，再點一下看答案。每個字下面都有播放鈕，可以聽發音。</p></div>';
+  h+='<div class="stage" style="margin-top:14px"><div class="qhead"><b>小測驗：這個字是什麼意思？</b><button type="button" class="btn small" id="rqb">'+(rtQ?'換一題':'開始')+'</button></div><div id="rq"></div></div>';
+  $("v-roots").innerHTML=h;
+  Array.prototype.forEach.call($("v-roots").querySelectorAll(".chip"),function(b){b.onclick=function(){rtI=+b.getAttribute("data-i");rtRev={};rtQ=null;renderRoots();};});
+  Array.prototype.forEach.call($("v-roots").querySelectorAll(".scell"),function(b){b.onclick=function(e){
+    if(e.target.closest&&e.target.closest(".xsay"))return;
+    var c=STATIONS[rtI].c[+b.getAttribute("data-i")];
+    if(TTS)say(plainRoot(c[0]),0.85);
+    if(!rtRev[STATIONS[rtI].id]){rtRev[STATIONS[rtI].id]=1;renderRoots();}
+  };});
+  $("rqb").onclick=rtNew;
+  if(rtQ)rtDraw();
+}
+function rtNew(){
+  var s=STATIONS[rtI],k=Math.floor(Math.random()*s.c.length);
+  function mean(x){return x[1].replace(/^[a-z\/.]+/i,"");}
+  var a=mean(s.c[k]),others=shuffle(s.c.filter(function(x,j){return j!==k&&mean(x)!==a;}).map(mean)).slice(0,3);
+  rtQ={raw:s.c[k][0],w:plainRoot(s.c[k][0]),a:a,o:shuffle([a].concat(others)),done:false,pick:-1};
+  renderRoots();
+}
+function rtDraw(){
+  var q=rtQ;
+  $("rq").innerHTML='<div class="big" style="margin:8px 0">'+hlRoot(q.raw)+'</div>'+(TTS?'<div class="row" style="margin:0 0 10px"><button type="button" class="btn ghost small xsay" data-say="'+esc(q.w)+'">播放發音</button></div>':'')
+    +'<div class="opts">'+q.o.map(function(o,i){return '<button type="button" class="opt'+(q.done?(o===q.a?' ok':(q.pick===i?' bad':'')):'')+'" data-i="'+i+'"'+(q.done?' disabled':'')+'>'+esc(o)+'</button>';}).join("")+'</div>'
+    +'<div class="fb">'+(q.done?(q.o[q.pick]===q.a?'<span class="good">答對了。</span>':'<span class="miss">答錯了，正確答案是 '+esc(q.a)+'。</span>'):'')+'</div>';
+  Array.prototype.forEach.call($("rq").querySelectorAll(".opt"),function(b){b.onclick=function(){
+    if(q.done)return;q.done=true;q.pick=+b.getAttribute("data-i");
+    if(q.o[q.pick]===q.a){extra.roots=extra.roots||{};var id=STATIONS[rtI].id;extra.roots[id]=(extra.roots[id]||0)+1;save();}
+    rtDraw();
+    var chip=$("v-roots").querySelectorAll(".chip")[rtI];if(chip&&extra.roots&&extra.roots[STATIONS[rtI].id])chip.textContent=STATIONS[rtI].t+" ✓";
+  };});
+}
+
+/* ---------- 聽力選擇測驗 ---------- */
+/* t 類型, a 播放的文字（「...」代表換人說話）, s 原文, q 題目, o 選項（第一個是答案）, e 解釋 */
+var LQ=[
+ {t:"應答",a:"When does the shipment arrive?",s:"When does the shipment arrive?",q:"請聽問句，選出最適合的回答。",o:["On Thursday afternoon.","Yes, it's heavy.","In the warehouse."],e:"When 問時間，回答要說明何時。"},
+ {t:"應答",a:"Who is in charge of the budget report?",s:"Who is in charge of the budget report?",q:"請聽問句，選出最適合的回答。",o:["Ms. Park is responsible for it.","It was very expensive.","At the end of the month."],e:"Who 問人；in charge of 是「負責」。"},
+ {t:"應答",a:"Would you like to reserve a table for tonight?",s:"Would you like to reserve a table for tonight?",q:"請聽問句，選出最適合的回答。",o:["Yes, for four people, please.","The menu is on the wall.","I ate there yesterday morning."],e:"Would you like…? 的邀請或詢問，用 Yes 並補充人數最自然。"},
+ {t:"應答",a:"Why was the meeting postponed?",s:"Why was the meeting postponed?",q:"請聽問句，選出最適合的回答。",o:["Because the manager is traveling.","Next to the printer.","About two hours."],e:"Why 問原因，用 because 回答。"},
+ {t:"應答",a:"How much does this printer cost?",s:"How much does this printer cost?",q:"請聽問句，選出最適合的回答。",o:["It's about two hundred dollars.","Yes, it works well.","Down the hall."],e:"How much 問價錢。"},
+ {t:"應答",a:"Could you send me the revised schedule?",s:"Could you send me the revised schedule?",q:"請聽問句，選出最適合的回答。",o:["Sure, I'll email it this afternoon.","It's a long schedule.","Because it was late."],e:"Could you…? 是請求，回答同意並說明做法。"},
+ {t:"應答",a:"Where can I find the safety manual?",s:"Where can I find the safety manual?",q:"請聽問句，選出最適合的回答。",o:["It's on the shelf behind you.","Last Monday.","About ten pages."],e:"Where 問地點。"},
+ {t:"應答",a:"Have you finished the inspection yet?",s:"Have you finished the inspection yet?",q:"請聽問句，選出最適合的回答。",o:["Not yet, I need another hour.","Yes, it's an old machine.","On the first floor."],e:"Have you…yet? 問是否完成，回答 Not yet 並補充時間。"},
+ {t:"應答",a:"Do you know if the supplier confirmed the order?",s:"Do you know if the supplier confirmed the order?",q:"請聽問句，選出最適合的回答。",o:["Yes, I got their email this morning.","I usually take the bus.","It's a large order form."],e:"問供應商是否確認訂單，回答有收到 email 最合理。"},
+ {t:"應答",a:"Which sensor should I replace?",s:"Which sensor should I replace?",q:"請聽問句，選出最適合的回答。",o:["The one with the red label.","Yes, I replaced it.","Around nine o'clock."],e:"Which 問選哪一個，回答指出特徵。"},
+ {t:"應答",a:"Isn't the conference call at ten?",s:"Isn't the conference call at ten?",q:"請聽問句，選出最適合的回答。",o:["No, it was moved to eleven.","Yes, I called him.","On the second floor."],e:"否定問句確認時間，回答更正為十一點。"},
+ {t:"應答",a:"What time does the training session finish?",s:"What time does the training session finish?",q:"請聽問句，選出最適合的回答。",o:["Around four o'clock.","In the conference room.","Two new employees."],e:"What time 問幾點。"},
+ {t:"短對話",a:"Hi, Kevin. Did you receive the invoice from the supplier? ... Yes, but the total looks too high. I'll call them and ask about it.",s:"W: Hi, Kevin. Did you receive the invoice from the supplier?　M: Yes, but the total looks too high. I'll call them and ask about it.",q:"What will the man do?（男士會做什麼？）",o:["Call the supplier","Pay the invoice","Cancel the order"],e:"他說 I'll call them，指打電話給供應商。"},
+ {t:"短對話",a:"The sensor on line three keeps giving strange readings. ... We should calibrate it again. I'll ask the technician to come this afternoon.",s:"M: The sensor on line three keeps giving strange readings.　W: We should calibrate it again. I'll ask the technician to come this afternoon.",q:"What does the woman suggest?（女士建議什麼？）",o:["Calibrating the sensor again","Buying a new machine","Stopping line three for a week"],e:"她說 calibrate it again，也就是重新校正。"},
+ {t:"短對話",a:"Excuse me, is this seat taken? ... No, please sit down. The presentation starts in five minutes.",s:"W: Excuse me, is this seat taken?　M: No, please sit down. The presentation starts in five minutes.",q:"What is going to happen soon?（很快會發生什麼事？）",o:["A presentation","A lunch break","A fire drill"],e:"男士說簡報五分鐘後開始。"},
+ {t:"短對話",a:"I'd like to return this keyboard. It stopped working after two days. ... I'm sorry about that. Do you have the receipt?",s:"M: I'd like to return this keyboard. It stopped working after two days.　W: I'm sorry about that. Do you have the receipt?",q:"What does the clerk ask for?（店員要求什麼？）",o:["A receipt","A phone number","A new keyboard"],e:"店員問 Do you have the receipt?"},
+ {t:"短對話",a:"Are you going to the safety training tomorrow? ... I can't. I have a customer visit at ten. ... Then you should sign up for the Friday session.",s:"W: Are you going to the safety training tomorrow?　M: I can't. I have a customer visit at ten.　W: Then you should sign up for the Friday session.",q:"What does the woman recommend?（女士建議什麼？）",o:["Joining the Friday session","Visiting the customer","Skipping the training"],e:"她建議報名週五那一場。"},
+ {t:"短對話",a:"How long will the repair take? ... About three days, and the cost is two hundred dollars. ... That's fine. Please go ahead.",s:"M: How long will the repair take?　W: About three days, and the cost is two hundred dollars.　M: That's fine. Please go ahead.",q:"What does the man decide to do?（男士決定做什麼？）",o:["Have the item repaired","Buy a new item","Ask for a discount"],e:"他說 Please go ahead，表示同意維修。"},
+ {t:"短對話",a:"Our flight leaves at seven, so we should leave the hotel by four thirty. ... Traffic is heavy in the morning. Let's call a taxi tonight.",s:"M: Our flight leaves at seven, so we should leave the hotel by four thirty.　W: Traffic is heavy in the morning. Let's call a taxi tonight.",q:"Why does the woman want to call a taxi tonight?（女士為什麼想今晚叫計程車？）",o:["Because traffic is heavy in the morning","Because the hotel is closed","Because the flight is canceled"],e:"她說早上交通很擁擠，所以先預約。"},
+ {t:"短對話",a:"Mr. Lee, the quarterly report is due on Friday. Can you finish it by Thursday? ... I'll try, but I still need the sales figures from the Taipei office.",s:"W: Mr. Lee, the quarterly report is due on Friday. Can you finish it by Thursday?　M: I'll try, but I still need the sales figures from the Taipei office.",q:"What does Mr. Lee need?（李先生需要什麼？）",o:["Sales figures","A new computer","More time off"],e:"他說還需要台北辦公室的銷售數字。"},
+ {t:"短對話",a:"Hello, this is Anna from the front desk. Your package has arrived. ... Great. I'll pick it up after lunch.",s:"W: Hello, this is Anna from the front desk. Your package has arrived.　M: Great. I'll pick it up after lunch.",q:"When will the man get the package?（男士何時去拿包裹？）",o:["After lunch","Before breakfast","Tomorrow morning"],e:"他說 after lunch。"},
+ {t:"短對話",a:"The new software is much faster than the old one. ... Yes, but some employees still need training. ... I'll schedule a workshop next week.",s:"M: The new software is much faster than the old one.　W: Yes, but some employees still need training.　M: I'll schedule a workshop next week.",q:"What will the man arrange?（男士會安排什麼？）",o:["A workshop","A holiday","A factory visit"],e:"他說 I'll schedule a workshop。"},
+ {t:"短對話",a:"Is the meeting room available at two? ... It's booked until three, but Room B is free. ... Okay, I'll use Room B.",s:"M: Is the meeting room available at two?　W: It's booked until three, but Room B is free.　M: Okay, I'll use Room B.",q:"Where will the man hold the meeting?（男士會在哪裡開會？）",o:["In Room B","In the lobby","In his office"],e:"他決定用 B 會議室。"},
+ {t:"短對話",a:"I think we need to hire another engineer. The workload is too heavy. ... I agree, but the budget is limited this year. ... Let's discuss it with the director on Monday.",s:"W: I think we need to hire another engineer. The workload is too heavy.　M: I agree, but the budget is limited this year.　W: Let's discuss it with the director on Monday.",q:"What will they do on Monday?（他們星期一要做什麼？）",o:["Talk to the director","Hire an engineer","Cut the budget"],e:"她說星期一要和主管討論。"},
+ {t:"短獨白",a:"Attention, all employees. The parking lot will be closed for repairs on Saturday. Please use the street parking near the east entrance.",s:"Attention, all employees. The parking lot will be closed for repairs on Saturday. Please use the street parking near the east entrance.",q:"Why will the parking lot be closed?（停車場為什麼關閉？）",o:["For repairs","For a party","For a safety test"],e:"廣播說 closed for repairs。"},
+ {t:"短獨白",a:"Good morning, passengers. Flight 208 to Singapore is now boarding at gate twelve. Please have your passport ready.",s:"Good morning, passengers. Flight 208 to Singapore is now boarding at gate twelve. Please have your passport ready.",q:"What should passengers have ready?（乘客要準備什麼？）",o:["Their passport","Their receipt","Their luggage tag"],e:"廣播要求 have your passport ready。"},
+ {t:"短獨白",a:"Thank you for calling Blue Star Office Supplies. Our store is closed today for a holiday. We will reopen tomorrow at nine.",s:"Thank you for calling Blue Star Office Supplies. Our store is closed today for a holiday. We will reopen tomorrow at nine.",q:"When will the store reopen?（商店何時重新營業？）",o:["Tomorrow at nine","Today at noon","Next Monday"],e:"留言說 reopen tomorrow at nine。"},
+ {t:"短獨白",a:"Welcome to the factory tour. Please wear your safety glasses at all times, and do not touch any machines.",s:"Welcome to the factory tour. Please wear your safety glasses at all times, and do not touch any machines.",q:"What are visitors required to do?（訪客必須做什麼？）",o:["Wear safety glasses","Take photos","Bring lunch"],e:"要求隨時戴安全眼鏡。"},
+ {t:"短獨白",a:"This is a reminder that the quarterly meeting has been moved from Tuesday to Wednesday at three p.m. The location remains Conference Room A.",s:"This is a reminder that the quarterly meeting has been moved from Tuesday to Wednesday at three p.m. The location remains Conference Room A.",q:"What has changed?（什麼改變了？）",o:["The day of the meeting","The location","The topic"],e:"會議從週二改到週三；地點沒變。"},
+ {t:"短獨白",a:"Our new product, the Z5 sensor, is smaller, lighter, and more accurate than the previous model. It will go on sale next month.",s:"Our new product, the Z5 sensor, is smaller, lighter, and more accurate than the previous model. It will go on sale next month.",q:"What is being announced?（宣布的是什麼？）",o:["A new sensor","A price cut","A factory move"],e:"宣布新產品 Z5 感測器。"},
+ {t:"短獨白",a:"Due to heavy rain, tomorrow's outdoor event will be held inside the main hall. Doors open at six.",s:"Due to heavy rain, tomorrow's outdoor event will be held inside the main hall. Doors open at six.",q:"Why was the location changed?（地點為什麼改變？）",o:["Because of heavy rain","Because of a power failure","Because the hall is bigger"],e:"due to heavy rain 是因為大雨。"},
+ {t:"短獨白",a:"Hello, this is a message for Ms. Chen. Your order of fifty cables is ready, but the invoice still needs your signature. Please call me back at extension 214.",s:"Hello, this is a message for Ms. Chen. Your order of fifty cables is ready, but the invoice still needs your signature. Please call me back at extension 214.",q:"What does the speaker ask Ms. Chen to do?（說話者要陳小姐做什麼？）",o:["Call back","Visit the warehouse","Cancel the order"],e:"最後說 Please call me back。"},
+ {t:"短獨白",a:"Good afternoon, everyone. Today I will explain how to use the new calibration software. First, install the program. Next, connect the instrument with the cable.",s:"Good afternoon, everyone. Today I will explain how to use the new calibration software. First, install the program. Next, connect the instrument with the cable.",q:"What will the speaker do?（說話者接下來會做什麼？）",o:["Explain how to use software","Introduce a new employee","Announce a holiday"],e:"他說 I will explain how to use the new calibration software。"},
+ {t:"短獨白",a:"The library will extend its opening hours this month. From Monday to Friday, it will stay open until ten p.m.",s:"The library will extend its opening hours this month. From Monday to Friday, it will stay open until ten p.m.",q:"What is changing?（什麼改變了？）",o:["The opening hours","The membership fee","The location"],e:"圖書館延長開放時間。"},
+ {t:"短獨白",a:"Attention shoppers. Our supermarket is offering a twenty percent discount on all fresh fruit today only.",s:"Attention shoppers. Our supermarket is offering a twenty percent discount on all fresh fruit today only.",q:"What is on sale?（什麼商品在特價？）",o:["Fresh fruit","Furniture","Medicine"],e:"所有新鮮水果打八折。"},
+ {t:"短獨白",a:"This is your captain speaking. We expect a short delay because of heavy traffic at the airport. We will take off in about twenty minutes.",s:"This is your captain speaking. We expect a short delay because of heavy traffic at the airport. We will take off in about twenty minutes.",q:"How long is the delay?（延誤多久？）",o:["About twenty minutes","About two hours","About ten minutes"],e:"機長說大約二十分鐘後起飛。"}
+];
+function lq(i){
+  var d=LQ[i],order=shuffle(d.o.map(function(_,k){return k;}));
+  return {id:"l:"+i,prompt:d.q,opts:order.map(function(k){return d.o[k];}),ans:order.indexOf(0),exp:d.e,tag:d.t,audio:d.a,script:d.s};
+}
+function startListen(){
+  var by={"應答":[],"短對話":[],"短獨白":[]};
+  LQ.forEach(function(d,i){by[d.t].push(i);});
+  function take(t,n){
+    var ids=shuffle(by[t]),w=ids.filter(function(i){return extra.wrong["l:"+i];}),r=ids.filter(function(i){return !extra.wrong["l:"+i];});
+    return w.slice(0,1).concat(r).concat(w.slice(1)).slice(0,n);
+  }
+  var picks=take("應答",4).concat(take("短對話",3),take("短獨白",3));
+  runQuiz($("stage"),picks.map(lq),{title:"聽力選擇測驗",again:startListen,onDone:function(p){recordBest("listen",p);tickFor("listen");}});
+}
+(function(){
+  var at=0;ACTS.forEach(function(a,i){if(a.k==="dict")at=i+1;});
+  ACTS.splice(at,0,{k:"listen",n:"聽力選擇測驗",d:function(){return TTS?"聽音檔選答案：應答、短對話（換男女聲）、短獨白":"沒有語音時改看原文選答案";},run:startListen});
+})();
+
+/* ---------- 對話換男女聲 ---------- */
+/* 對話的播放文字用「...」分隔每個人說的話，原文 s 的 M:/W: 標出誰說。播放時每句換一個聲音。 */
+var DLG={};
+(function(){
+  LQ.forEach(function(d){
+    if(d.t!=="短對話")return;
+    var turns=d.a.split(/\s*\.\.\.\s*/),labs=(d.s.match(/(?:^|　)([MW]):/g)||[]).map(function(x){return x.indexOf("M")>=0?"M":"W";});
+    if(turns.length===labs.length)DLG[d.a.replace(/\.\.\./g,". ")]={turns:turns,labs:labs};
+  });
+})();
+function dlgVoices(){
+  try{
+    var vs=speechSynthesis.getVoices().filter(function(v){return /^en/i.test(v.lang);});
+    var f=vs.filter(function(v){return /female|zira|samantha|aria|jenny|susan|karen|moira|tessa|victoria|fiona|hazel|libby|sonia|michelle|emma|allison|ava|serena|kate|catherine|linda|heather/i.test(v.name);})[0]||null;
+    var m=vs.filter(function(v){return !/female/i.test(v.name)&&/\bmale\b|david|mark|alex|daniel|fred|george|guy|ryan|james|richard|eric|tom|brian|christopher|davis|thomas|oliver|arthur|aaron/i.test(v.name);})[0]||null;
+    return {f:f,m:m,any:vs[0]||null};
+  }catch(e){return {f:null,m:null,any:null};}
+}
+var _say0=say;
+say=function(text,rate){
+  var d=DLG[text];
+  if(!d||!TTS)return _say0(text,rate);
+  try{
+    speechSynthesis.cancel();
+    var v=dlgVoices(),same=!(v.f&&v.m)||v.f===v.m;
+    d.turns.forEach(function(turn,i){
+      var u=new SpeechSynthesisUtterance(turn),male=d.labs[i]==="M",vo=(male?v.m:v.f)||v.any;
+      u.lang="en-US";u.rate=rate||0.9;
+      if(vo)u.voice=vo;
+      if(same)u.pitch=male?0.7:1.3;
+      speechSynthesis.speak(u);
+    });
+  }catch(e){}
+};
+
+</script>
+</body>
+</html>
